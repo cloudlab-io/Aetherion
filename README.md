@@ -32,4 +32,4 @@ Offline (default) runs the server on the phone, no address needed. Online asks f
 After editing `rift-server.js`, run `node tools/embed-server.js` (the APK build does it for you; run it yourself before redeploying the website).
 
 ## Aetherion map revamp
-The expanded Dota-inspired base architecture is implemented in `web/rift-arena.html`. See `AETHERION_MAP_REVAMP.md` for details and compatibility notes. The concept image is in `web/assets/aetherion-map-revamp-concept.png`.
+Deploy the complete `web` directory. Rift Arena loads `rift-landscape.js`, `rift-magic.js` and `rift-visuals.js` alongside `rift-arena.html`. See [the map and rendering notes](AETHERION_MAP_REVAMP.md) for local play, performance measurements and device checks.

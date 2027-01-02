@@ -31,5 +31,12 @@ Installed apps keep their old copy until the new APK is installed.
 Offline (default) runs the server on the phone, no address needed. Online asks for your server address.
 After editing `rift-server.js`, run `node tools/embed-server.js` (the APK build does it for you; run it yourself before redeploying the website).
 
-## Aetherion map revamp
-Deploy the complete `web` directory. Rift Arena loads `rift-landscape.js`, `rift-magic.js` and `rift-visuals.js` alongside `rift-arena.html`. See [the map and rendering notes](AETHERION_MAP_REVAMP.md) for local play, performance measurements and device checks.
+## Rift Arena map and combat
+
+Deploy the complete `web` directory. Keep all eight `rift-*.js` files alongside
+`rift-arena.html`, including the offline sound bank in `rift-samples.js`.
+Update the online `rift-server.js` with the client so that the server supplies
+the new spawn coordinates and movement boundary. Offline play is ready
+in the supplied HTML.
+See [the map and combat notes](AETHERION_MAP_REVAMP.md) for local play,
+rendering measurements and device checks.

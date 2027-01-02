@@ -109,6 +109,7 @@ const RiftVisuals = (() => {
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (let i = 0; i < batches.length; ++i) submit(batches[i]);
     if (tickLandscape) tickLandscape(time);
+    RiftAttacks.update(dt,frustum);
     particles.update(dt);
     marks.update(dt);
     RiftMagic.update(dt,frustum);
@@ -389,36 +390,7 @@ const RiftVisuals = (() => {
   function groundAtlas(torches) {
     const size=MOB?1024:2048, g=canvas(size), random=lbRnd(86455);
     g.translate(size/2,size/2);g.scale(size/320,size/320);
-    const stone=['#817a67','#786f60','#958b71','#70675a','#887f6e'];
-    const slate=['#74686a','#605763','#867467','#74625e','#665964'];
-    for(const lane of Object.values(MAP.lanes)){
-      for(let i=1;i<lane.length;i++){
-        const [x,z]=lane[i-1], dx=lane[i][0]-x,dz=lane[i][1]-z;
-        const len=Math.hypot(dx,dz);
-        g.save();g.translate(x,z);g.rotate(Math.atan2(dz,dx));
-        for(let row=-3;row<=3;row++){
-          const border=Math.abs(row)===3;
-          for(let t=random();t<len;){
-            const w=border?2.4+random():1.5+random()*2.1, h=border?.68:1.5+random()*.53;
-            const s=t+w*.5,v=row*2.14+(random()-.5)*.42;
-            t+=w+.08;
-            const px=x+(s*dx-v*dz)/len,pz=z+(s*dz+v*dx)/len;
-            const wear=fbm(px*.15,pz*.15,9);
-            if(HF(px,pz)<-.45 || random()>(border?.85:.14+wear*.98))continue;
-            g.save();g.translate(s,v);g.rotate((random()-.5)*.22);
-            g.scale(w/2,h/2);
-            const shape=[-.98,-.55,-.74,-1,.65,-.94,1,-.55,.94,.71,.66,.93,-.7,1,-.96,.54];
-            g.globalAlpha=border?.78:.36+random()*.37;
-            polygon(g,shape,'#171724');g.translate(-.04,-.17);
-            polygon(g,shape,(px>pz?slate:stone)[Math.floor(random()*5)]);
-            polygon(g,[-.98,-.55,-.74,-1,.65,-.94,.75,-.8,-.63,-.81,-.88,-.42,-.96,.54],'#fff0c255');
-            if(random()<.25)polygon(g,[.3,.96,.15,.29,.4,.5,.14,-.27,.51,.58,.24,.43,.39,.98],'#221e2e9a');
-            g.restore();
-          }
-        }
-        g.restore();
-      }
-    }
+    RiftLand.footpaths(g,polygon);
     for(let i=0;i<1050;i++){
       const x=random()*302-151,z=random()*302-151;
       if(laneDist(x,z)<8.2)continue;
@@ -738,15 +710,16 @@ const RiftVisuals = (() => {
   function reset(){
     for(const obj of owned)obj.dispose();
     owned.clear();batches.length=0;atlas=null;tickLandscape=null;
-    particles.reset();marks.update(10);RiftMagic.reset();
+    particles.reset();marks.update(10);RiftMagic.reset();RiftAttacks.reset();RiftSound.reset();
   }
   function mount(){
     const torches=RiftLand.architecture(own,canvas,circle,polygon,halo);
     atlas=groundAtlas(torches);
     RiftLand.riverStones(own);
+    const life=RiftLife.mount(own);
     const vegetation=verges(), shrines=landmarks(), sparks=sanctums();
     tickLandscape=time=>{
-      LILYT.value=time;vegetation();shrines(time);
+      LILYT.value=time;vegetation();shrines(time);life(time,frustum);
       sparks.visible=SET.quality!=='low'&&window.AQ>.46;
     };
     for(const obj of world.children) {
@@ -754,7 +727,7 @@ const RiftVisuals = (() => {
         &&obj.position.lengthSq()===0&&obj.scale.x===1&&obj.scale.y===1&&obj.scale.z===1
         &&obj.quaternion.w===1&&!Array.isArray(obj.material))prepareBatch(obj);
     }
-    world.add(particles.mesh,RiftMagic.mesh);
+    world.add(particles.mesh,RiftMagic.mesh,RiftAttacks.mesh);
     for(const p of marks.slots)world.add(p.mesh);
   }
   return {reset,mount,draw,terrainMaterial,terrainTiles,waterMaterial,particles,cast,impact,comet};

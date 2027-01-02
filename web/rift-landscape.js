@@ -16,7 +16,12 @@ const RiftLand = (() => {
     const {gn:n,go,cs}=MAP, len=n*n, wall=new Uint8Array(len);
     let i=0,bit=0;
     for(const run of MAP.blk){if(bit)wall.fill(1,i,i+run);i+=run;bit^=1}
-    MAP.vb=wall;
+    MAP.vb=wall.slice();
+    // Only the decorative trail search excludes roads and outer verges.
+    // Collision and player navigation keep the server's original grid.
+    const inside=(x,z)=>Math.max(Math.abs(x),Math.abs(z))<125&&laneDist(x,z)>MAP.lw/2+1;
+    for(let k=0;k<len;k++)if(!inside((k%n+.5)*cs-go,(Math.floor(k/n)+.5)*cs-go))wall[k]=1;
+    nodes=nodes.filter(p=>inside(...p));
     const cell=(x,z)=>Math.floor((x+go)/cs)+n*Math.floor((z+go)/cs);
     const pos=k=>[(k%n+.5)*cs-go,(Math.floor(k/n)+.5)*cs-go];
     const queue=new Int32Array(len), parent=new Int32Array(len),paths=[];
@@ -69,7 +74,7 @@ const RiftLand = (() => {
       const q=riverQ(x,z);
       if(q.rd<q.hw+7)continue;
       const at=d=>[x+dx*d,z+dz*d];
-      const start=at(-3.35),landing=at(12.25),camp=closest(start)[0];
+      const start=at(.95),landing=at(12.25),camp=closest(start)[0];
       if(!camp||dist(start,camp)>65)continue;
       // Enter perpendicular to the road where possible. Bend only on the
       // upper landing, so the entire width of the stair meets the lane.
@@ -85,7 +90,8 @@ const RiftLand = (() => {
       const p=bankPt(c,side,2), b=closest(p)[0];
       if(b)connect(p,b);
     }
-    return paths;
+    T2.stairRoutes=paths;
+    T2.finishRoutes=stairs=>weatherPaths(paths,clear,stairs);
   }
 
   // Insert flights down from the jungle shelves to the road. Both the
@@ -95,7 +101,7 @@ const RiftLand = (() => {
     // Search each straight section from its low end, including bends after
     // the lane entrance. Reject stairs over camp centres or blocked cells.
     const spans=[];
-    for(const trail of T2.trails)for(let j=1;j<trail.length;j++){
+    for(const trail of T2.stairRoutes)for(let j=1;j<trail.length;j++){
       let a=trail[j-1],b=trail[j];
       if(HF(...a)>HF(...b))[a,b]=[b,a];
       const len=hypot(b[0]-a[0],b[1]-a[1]);
@@ -120,29 +126,180 @@ const RiftLand = (() => {
       stairs.push({jungle:true,W:2.48,P});
       accepted.push(mid);
     }
+    T2.trails=T2.finishRoutes(stairs.filter(s=>s.jungle));
+    T2.finishRoutes=null;
   }
 
-  function paint(g,rand,halo,circle,polygon,torches){
-    for(const p of T2.trails){
-      g.save();g.lineCap='round';g.lineJoin='round';
-      g.beginPath();for(const [x,z] of p)g.lineTo(x,z);
-      for(const [w,col] of [[5.1,'#38261e38'],[3.65,'#c6aa7652'],[2.1,'#d9b88832']]){
-        g.lineWidth=w;g.strokeStyle=col;g.stroke()
+  // Pin both ends of each stair. Bend open ground into sweeping arcs,
+  // reducing the bend near rocks and rounding turns only on clear cells.
+  function weatherPaths(paths,clear,stairs){
+    const rand=lbRnd(52115),result=[];
+    const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    for(const path of paths){
+      let out=[path[0]];
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz);
+        if(L<.01)continue;
+        const ux=dx/L,uz=dz/L,pins=[];
+        for(const s of stairs){
+          const p=s.P(.5,0),x=p[0]-a[0],z=p[1]-a[1],d=x*ux+z*uz;
+          if(d>=3.49&&d<=L-3.49&&Math.abs(x*uz-z*ux)<.01)pins.push(d);
+        }
+        let start=0;
+        const bend=end=>{
+          const len=end-start;
+          if(len<.01)return;
+          const point=d=>[a[0]+ux*d,a[1]+uz*d];
+          const side=rand()>.5?1:-1,segments=Math.ceil(len/2.2);
+          for(const f of [1,-1,.58,-.58,.28,-.28]){
+            const pts=[];
+            let last=out[out.length-1];
+            for(let j=1;j<=segments;j++){
+              const t=j/segments,d=start+len*t;
+              const offset=side*f*Math.min(4.7,len*.14)*sin(Math.PI*t)**2*
+                (len>20?sin(t*tau*(len>40?1.55:1)+.46):1);
+              const p=[a[0]+ux*d-uz*offset,a[1]+uz*d+ux*offset];
+              if(!clear(last,p))break;
+              pts.push(p);last=p;
+            }
+            if(pts.length===segments){out.push(...pts);return}
+          }
+          out.push(point(end));
+        };
+        for(const d of pins.sort((a,b)=>a-b)){
+          bend(d-3.5);
+          out[out.length-1].pin=true;
+          start=d+3.5;
+          const p=mix(a,b,start/L);p.pin=true;out.push(p);
+        }
+        bend(L);
       }
-      for(let j=1;j<p.length;j++){
-        const [x,z]=p[j-1],dx=p[j][0]-x,dz=p[j][1]-z,L=hypot(dx,dz);
-        g.save();g.translate(x,z);g.rotate(Math.atan2(dz,dx));
-        for(let s=.5;s<L;s+=.72+rand()*.87){
-          g.save();g.translate(s,rand()*2-1);g.rotate(rand()*.72-.36);
-          g.scale(.38+rand()*.33,.54+rand()*.74);
-          polygon(g,[-.9,-.44,-.5,-.89,.67,-.82,.91,.62,.4,.85,-.95,.53],'#38282a9f');
-          polygon(g,[-1,-.57,-.49,-1,.61,-.86,.88,.44,.3,.68,-.94,.39],x<z?'#b7a987ba':'#95838ace');
-          g.restore();
+      // Clip corners without cutting across blocked cells.
+      const smooth=[out[0]];
+      for(let i=1;i<out.length-1;i++){
+        const p=out[i],a=mix(p,out[i-1],.27),b=mix(p,out[i+1],.27);
+        if(!p.pin&&clear(a,b))smooth.push(a,b);else smooth.push(p);
+      }
+      if(out.length>1){smooth.push(out[out.length-1]);result.push(smooth)}
+    }
+    return result;
+  }
+
+  // Bake the dirt, eroded shoulders, embedded stone and leaf litter into the
+  // existing terrain atlas. No per-pebble geometry or per-frame path work.
+  function footpaths(g,polygon){
+    const rng=lbRnd(52931);
+    const edge=[-1,-.34,-.48,-.89,.48,-.94,1,-.28,.74,.61,.04,.88,-.75,.71];
+    const green=['#81785f','#787064','#716053','#908875'];
+    const ash=['#887b77','#a18a7b','#746875','#8d8182'];
+    for(const route of T2.trails){
+      const dark=route[0][0]>route[0][1],slabs=dark?ash:green;
+      const rims=[[],[]],samples=[];
+      let walk=0;
+      for(let i=1;i<route.length;i++){
+        const a=route[i-1],b=route[i],dx=b[0]-a[0],dz=b[1]-a[1],L=hypot(dx,dz);
+        if(L<.01)continue;
+        const ux=dx/L,uz=dz/L;
+        for(let j=0;j<Math.ceil(L);j++){
+          const d=L*j/Math.ceil(L),x=a[0]+d*ux,z=a[1]+d*uz;
+          const width=1.87+.25*sin(.53*(walk+d))+.24*sin(x*.66-z*.43);
+          samples.push({x,z,ux,uz,width,d:walk+d});
+          for(let k=0;k<2;k++){
+            const w=(k?1:-1)*(width+rng()*.49);
+            rims[k].push(x-uz*w,z+ux*w);
+          }
+        }
+        walk+=L;
+      }
+      if(!samples.length)continue;
+      g.save();
+      const outline=rims[0];
+      for(let i=rims[1].length-2;i>=0;i-=2)outline.push(rims[1][i],rims[1][i+1]);
+      polygon(g,outline,dark?'#553e42ad':'#68482fc6');
+      g.lineJoin=g.lineCap='round';
+      g.beginPath();
+      for(const p of samples)g.lineTo(p.x,p.z);
+      g.lineTo(...route[route.length-1]);
+      g.strokeStyle=dark?'#a588796b':'#9f846263';g.lineWidth=2.78;g.stroke();
+      g.strokeStyle=dark?'#b39a874a':'#bd997451';g.lineWidth=1.5;g.stroke();
+      let next=rng();
+      for(const p of samples){
+        const {x,z,ux,uz,width,d}=p;
+        g.save();g.translate(x,z);g.rotate(Math.atan2(uz,ux));
+        for(const sign of [-1,1]){
+          for(let j=0;j<4;j++){
+            const lat=sign*(width+rng()*1.18-.45),u=rng()-.5;
+            const r=.12+rng()*.46;
+            g.fillStyle=dark?(j%2?'#593336a6':'#32243c95'):(j%2?'#53652696':'#203b27a3');
+            g.beginPath();g.ellipse(u,lat,r*1.5,r,rng()-.5,0,tau);g.fill();
+            g.fillStyle=dark?'#e78755b3':'#bfbc54bb';
+            g.fillRect(u,lat,r*.68,.12);
+          }
+        }
+        // Discontinuous stone courses, with a dark contact edge and worn lip.
+        if(d>=next){
+          next=d+.82+rng()*1.37;
+          const count=sin(d*.39+x*.14)>.06?2:1;
+          for(let k=0;k<count;k++){
+            g.save();g.translate(rng()*.3-.15,count===2?(k-.5)*1.5:rng()*1.6-.8);
+            g.rotate(rng()*.64-.32);g.scale(.35+rng()*.52,.29+rng()*.67);
+            polygon(g,edge,'#30212ac4');g.translate(-.08,-.16);
+            polygon(g,edge,slabs[rng()*4|0]);
+            polygon(g,[-1,-.34,-.48,-.89,.48,-.94,.71,-.66,-.42,-.62,-.78,-.28,-.75,.56],'#fff1cb66');
+            if(rng()<.28)polygon(g,[.12,-.89,.37,-.07,.11,.04,.19,.53,-.06,-.09,.23,-.23],'#312d2c86');
+            g.restore();
+          }
+        }
+        for(let k=0;k<8;k++){
+          g.fillStyle=k%2?'#49312668':'#e8c68a8c';
+          g.fillRect(rng()-.5,(rng()-.5)*4,.08+.2*rng(),.09+.15*rng());
         }
         g.restore();
       }
       g.restore();
     }
+    // Keep even loose gravel and leaves off the lanes.
+    g.save();g.globalCompositeOperation='destination-out';g.lineJoin=g.lineCap='round';
+    for(const poly of Object.values(MAP.lanes)){
+      g.beginPath();for(const [x,z] of poly)g.lineTo(x,z);
+      g.lineWidth=MAP.lw+1.2;g.strokeStyle='#000';g.stroke();
+    }
+    g.restore();
+  }
+
+  // Follow the two outside normals. These trees are decorative, never cover.
+  function outerTrees(trees,okAt){
+    const rand=lbRnd(45191),added=[];
+    for(const name of ['top','bot']){
+      const lane=MAP.lanes[name],side=name==='top'?-1:1;
+      let next=12;
+      for(let i=1;i<lane.length;i++){
+        const a=lane[i-1],b=lane[i],len=hypot(b[0]-a[0],b[1]-a[1]);
+        const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
+        for(;next<len;next+=13+rand()*7){
+          const count=rand()<.55?2:1;
+          for(let k=0;k<count;k++){
+            const t=next+k*4.6,off=(11.96+rand()*1.86)*side;
+            if(t>=len)continue;
+            const x=a[0]+ux*t-uz*off,z=a[1]+uz*t+ux*off;
+            if(!okAt(x,z,1.2)||onStair(x,z,4)||trees.some(q=>hypot(x-q.x,z-q.z)<4.15))continue;
+            const tree={x,z,s:(k?.78:1.11)+rand()*.3};
+            added.push(tree);trees.push(tree);
+          }
+        }
+        next-=len;
+      }
+    }
+    // Mirror sparse sections when the opposite lane also has a free verge.
+    for(const t of added.slice()){
+      const x=-t.x,z=-t.z;
+      if(!okAt(x,z,1.2)||onStair(x,z,4)||trees.some(q=>hypot(x-q.x,z-q.z)<6))continue;
+      const tree={x,z,s:t.s*.96};trees.push(tree);added.push(tree);
+    }
+    T2.outerTrees=added;
+  }
+
+  function paint(g,rand,halo,circle,polygon,torches){
     for(let t=0;t<2;t++){
       const [x,z]=MAP.nex[t], theme=courts[t];
       g.save();g.translate(x,z);
@@ -509,5 +666,5 @@ const RiftLand = (() => {
     }));
     const flames=new THREE.Mesh(geo,mat);flames.renderOrder=1;world.add(flames);
   }
-  return {routes,jungleSteps,paint,gravel,riverStones,architecture};
+  return {routes,jungleSteps,outerTrees,footpaths,paint,gravel,riverStones,architecture};
 })();

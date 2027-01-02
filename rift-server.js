@@ -323,6 +323,14 @@ const LANES = {
 };
 const LNAMES = ['top', 'mid', 'bot'];
 const NEX = [[-120, 120], [120, -120]], FOUNT = [[-134, 134], [134, -134]], FR = 14;
+// The back terrace is separate from the central fountain. Keep all five
+// formation slots inside both the playable border and the healing radius.
+const SPAWN = [[-142,142],[142,-142]];
+function placeSpawn(h) {
+  const sign = h.team ? -1 : 1, pad = SPAWN[h.team], a = h.slot * Math.PI * .4;
+  h.x = pad[0] + sign * (1.5 + Math.cos(a) * 4.3);
+  h.z = pad[1] + sign * (-1.5 + Math.sin(a) * 4.3);
+}
 const neg = p => [-p[0], -p[1]], ref2 = p => [-p[1], -p[0]];
 const BLD_BLUE = [   // [kind, lane, tier, x, z]  tier 0 = outer … 2 = inhibitor turret, 3 = inhibitor
   ['t', 'mid', 0, -30, 30], ['t', 'mid', 1, -58, 58], ['t', 'mid', 2, -84, 84], ['i', 'mid', 3, -100, 100],
@@ -365,7 +373,10 @@ const GROVE_SHARED_SIGHT = true, REVEAL_SECS = 3;
 const BUSH_HALF = [];   // Dota map: no bushes
 
 // ---- static map build (shared by every room) ----
-const GN = 150, CS = 2, GO = 150, grid = new Uint8Array(GN * GN);
+// Expand only the two spawn corners. The rest of the original perimeter
+// stays closed. The even grid offset preserves cell centres everywhere.
+const onTerrace = (x,z) => SPAWN.some(([px,pz]) => hyp(x-px,z-pz) <= 15.7);
+const GN = 162, CS = 2, GO = 162, grid = new Uint8Array(GN * GN);
 const cellOf = v => Math.floor((v + GO) / CS);
 const blockedCell = (i, j) => i < 0 || j < 0 || i >= GN || j >= GN || grid[j * GN + i] > 0;
 // Cliff wall (cells = 2): ONLY the drawn cliff face is solid, not the whole gorge. The wall runs from the foot of the cliff (rdn .8 -> riverGap = -.2*hw, where the
@@ -393,7 +404,7 @@ const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
 const LANE_ROCKS = false, PLAIN_COVER = false;
 (function buildMap() {
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if ((Math.abs(x) > 146 || Math.abs(z) > 146) && !onTerrace(x,z)) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
     const half = LANE_W / 2 + 2.4;
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
@@ -531,7 +542,10 @@ function findPath(sx, sz, gx, gz, cost) {
 }
 function stepMove(u, dx, dz, d) {
   const nx = u.x + dx * d, nz = u.z + dz * d;
-  if (u.gh) { u.x = Math.max(-147, Math.min(147, nx)); u.z = Math.max(-147, Math.min(147, nz)); return true; }   // ORB FORM: ignores walls
+  if (u.gh) {
+    if (Math.abs(nx) <= 147 && Math.abs(nz) <= 147 || onTerrace(nx,nz)) { u.x = nx; u.z = nz; return true; }
+    if (Math.abs(u.x) <= 147 && Math.abs(u.z) <= 147) { u.x = clamp(nx,-147,147); u.z = clamp(nz,-147,147); return true; }
+  }
   if (!blockedAt(nx, nz)) { u.x = nx; u.z = nz; return true; }
   if (!blockedAt(nx, u.z)) { u.x = nx; return true; }
   if (!blockedAt(u.x, nz)) { u.z = nz; return true; }
@@ -665,7 +679,7 @@ const TREE_REGROW = 20, TREE_IDX = [];
 // A tree only falls in a real fight: it needs TREE_HITS distinct spell hits (TREE_HITS_GROVE for a grove) inside TREE_WINDOW seconds, AND at least one hit from EACH team, so one side can never clear cover alone.
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
-const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
+const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, spawn: SPAWN, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
 // third spell of every set (spells 3, 6, 9, 12 of each role): 2% shorter cooldown
 SPELLS.forEach((a, i) => { if (i % 3 === 2) a.cd = Math.round(a.cd * 98) / 100; });
 const JG_FARM_AT = 480;   // bot marksman stays out of the jungle before 8:00
@@ -711,7 +725,7 @@ class Game {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
       cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
-    const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
+    placeSpawn(h);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
   }
   potStart(h, it) {   // start / refresh the potion countdown and give its stats back
@@ -1477,7 +1491,7 @@ class Game {
   }
   tickHero(h, dt) {
     const t = this.t;
-    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); if (h.pt && h.pt.pend) this.potStart(h, h.pt.id); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
+    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; placeSpawn(h); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); if (h.pt && h.pt.pend) this.potStart(h, h.pt.id); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
     if (h.dirty) this.calc(h);
     if (h.pt && h.pt.on) {   // POTION: 7 minute countdown; the BARRIER shield refills after BARRIER_DELAY s without damage
       if (t >= h.pt.until) this.potEnd(h, 'Your potion wore off. Buy it again to refresh it.');
@@ -2471,7 +2485,7 @@ class Game {
     const h = p.hero; if (!h || this.phase === 'end') return; const now = this.t;
     if (h.chan && (m.t === 'mv' || m.t === 'dir' || m.t === 'atk' || m.t === 'rc')) return;   // channeling: no moving, attacking or recalling
     switch (m.t) {
-      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145, 145), clamp(+m.z || 0, -145, 145)); } break;
+      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, 2-GO, GO-2), clamp(+m.z || 0, 2-GO, GO-2)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
       case 'atk': if (!h.dead) { let tg = m.id ? this.byId(m.id | 0) : null; if (!tg) { let bd = 1e9; const rng = this.atkRng(h) + 2.5; for (const e of this.foes(h.team)) { if (e.kind && !this.targetable(e)) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue; const d = hyp(e.x - h.x, e.z - h.z) - (e.kind ? e.r : 0); const w = d - (e.cls === 'h' ? 3 : 0); if (d < rng && w < bd) { tg = e; bd = w; } } } if (tg && tg.team !== h.team) { h.chase = tg.id; h.dir = null; h.path = []; } } break;
       case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
@@ -2834,7 +2848,7 @@ Object.assign(Game.prototype, {
         gx = c.gx; gz = c.gz; sp = 12; c.f = Math.atan2(gz - c.z, gx - c.x);
       }
       const dx = gx - c.x, dz = gz - c.z, d = hyp(dx, dz), s = Math.min(d, sp * dt + (c.st === 1 ? d * dt * 3 : 0)); if (d > .01) { c.x += dx / d * s; c.z += dz / d * s; }
-      c.x = clamp(c.x, -147, 147); c.z = clamp(c.z, -147, 147); c.op = fade;
+      if (!onTerrace(c.x,c.z)) { c.x = clamp(c.x, -147, 147); c.z = clamp(c.z, -147, 147); } c.op = fade;
     }
     return false;
   }

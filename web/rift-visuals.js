@@ -109,6 +109,7 @@ const RiftVisuals = (() => {
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (let i = 0; i < batches.length; ++i) submit(batches[i]);
     if (tickLandscape) tickLandscape(time);
+    RiftBlood.update(dt);
     RiftAttacks.update(dt,frustum);
     particles.update(dt);
     marks.update(dt);
@@ -710,7 +711,7 @@ const RiftVisuals = (() => {
   function reset(){
     for(const obj of owned)obj.dispose();
     owned.clear();batches.length=0;atlas=null;tickLandscape=null;
-    particles.reset();marks.update(10);RiftMagic.reset();RiftAttacks.reset();RiftSound.reset();
+    particles.reset();marks.update(10);RiftMagic.reset();RiftBlood.reset();RiftAttacks.reset();RiftSound.reset();
   }
   function mount(){
     const torches=RiftLand.architecture(own,canvas,circle,polygon,halo);
@@ -727,7 +728,7 @@ const RiftVisuals = (() => {
         &&obj.position.lengthSq()===0&&obj.scale.x===1&&obj.scale.y===1&&obj.scale.z===1
         &&obj.quaternion.w===1&&!Array.isArray(obj.material))prepareBatch(obj);
     }
-    world.add(particles.mesh,RiftMagic.mesh,RiftAttacks.mesh);
+    world.add(particles.mesh,RiftMagic.mesh,RiftAttacks.mesh,RiftAttacks.trails,RiftBlood.mesh);
     for(const p of marks.slots)world.add(p.mesh);
   }
   return {reset,mount,draw,terrainMaterial,terrainTiles,waterMaterial,particles,cast,impact,comet};

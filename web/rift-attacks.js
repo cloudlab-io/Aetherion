@@ -92,8 +92,86 @@ const RiftAttacks=(()=>{
   const mesh=new THREE.Mesh(geo,mat);
   mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.userData.noDrape=1;
   let live=0,n=0;
-  const palette=[0xff560d,0x24cfff,0xffdb25,0x84f38b,0xffce64,0xff7526,0xb676ff];
+  const palette=[0xff560d,0x24cfff,0xffdb25,0x84f38b,0xffce64,0xff7526,0xb676ff,0x83ffb0,0xb355ff,0xffb331];
   const sphere=new THREE.Sphere();
+  // One ribbon batch for all ten heroes. Blade samples stay in world space
+  // while the hero moves, with a hard cutoff on turns across a teleport.
+  const depth=14,total=10*depth*2;
+  const trailGeo=new THREE.BufferGeometry();
+  const edge=new THREE.BufferAttribute(new Float32Array(total*3),3).setUsage(THREE.DynamicDrawUsage);
+  const trailColor=new THREE.BufferAttribute(new Float32Array(total*4),4).setUsage(THREE.DynamicDrawUsage);
+  trailGeo.setAttribute('position',edge);trailGeo.setAttribute('paint',trailColor);
+  const trailIndex=[];
+  for(let k=0;k<10;k++)for(let j=0;j<depth-1;j++){
+    const a=(depth*k+j)*2;
+    trailIndex.push(a,a+1,a+2,a+2,a+1,a+3);
+  }
+  trailGeo.setIndex(trailIndex);
+  const trails=new THREE.Mesh(trailGeo,new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    vertexShader:`
+      attribute vec4 paint; varying vec4 shade;
+      void main(){shade=paint; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+    fragmentShader:`
+      varying vec4 shade;
+      void main(){
+        float r=shade.a;
+        gl_FragColor=vec4(shade.rgb*(.45+r)+vec3(.36)*smoothstep(.72,1.,r),r);
+      }
+    `
+  }));
+  trails.userData.noDrape=true;trails.visible=false;trails.renderOrder=3;trails.frustumCulled=false;
+  const paths=Array.from({length:10},()=>({owner:null,len:0,history:Array.from({length:depth},()=>({
+    tip:new THREE.Vector3(),hilt:new THREE.Vector3(),age:0
+  }))}));
+  const trailHue=new THREE.Color();
+  function updateTrails(dt,frustum){
+    let row=0;
+    for(const id in ent.h){
+      const unit=ent.h[id],H=unit.g?.userData.hr,rig=H?.rig;
+      if(!rig?.weapon||H.imported||row>=10)continue;
+      if(!SET.fx||unit.dead||unit.hidden||!unit.g.visible||H.rc)continue;
+      const path=paths[row];
+      if(path.owner!==rig){path.owner=rig;path.len=0}
+      sphere.center.copy(unit.g.position);sphere.radius=9;
+      if(!frustum.intersectsSphere(sphere)){path.len=0;continue}
+      const samples=path.history;
+      for(let i=0;i<path.len;i++)samples[i].age+=dt;
+      while(path.len&&samples[path.len-1].age>.16)path.len--;
+      if(rig.trail){
+        rig.weapon.updateWorldMatrix(true,false);
+        const first=samples[Math.min(path.len,depth-1)];
+        for(let j=Math.min(path.len,depth-1);j>0;j--)samples[j]=samples[j-1];
+        samples[0]=first;first.age=0;
+        first.tip.copy(rig.tip).applyMatrix4(rig.weapon.matrixWorld);
+        first.hilt.setFromMatrixPosition(rig.weapon.matrixWorld).lerp(first.tip,.22);
+        if(path.len&&first.tip.distanceToSquared(samples[1].tip)>55)path.len=0;
+        path.len=Math.min(depth,path.len+1);
+      }
+      // Empty rows stay assigned so overlapping swings never exchange history.
+      const start=row++*depth*2;
+      if(path.len<2){
+        for(let i=start;i<start+depth*2;i++)trailColor.setW(i,0);
+        continue;
+      }
+      const col=RiftColors[H.ch];
+      for(let i=0;i<depth;i++){
+        const v=start+2*i,h=samples[Math.min(i,path.len-1)];
+        edge.setXYZ(v,h.hilt.x,h.hilt.y,h.hilt.z);
+        edge.setXYZ(v+1,h.tip.x,h.tip.y,h.tip.z);
+        const power=i>=path.len?0:(1-h.age/.16)**1.48*Math.min(1,SET.fx*.012);
+        trailHue.set(col.trail);
+        trailColor.setXYZW(v,trailHue.r,trailHue.g,trailHue.b,.015*power);
+        trailHue.set(col.light);
+        trailColor.setXYZW(v+1,trailHue.r,trailHue.g,trailHue.b,.93*power);
+      }
+    }
+    for(let j=row;j<paths.length;j++)paths[j].len=0;
+    let last=row;while(last&&paths[last-1].len<2)last--;
+    trails.visible=last>0;trailGeo.setDrawRange(0,last*(depth-1)*6);
+    if(last){edge.needsUpdate=true;trailColor.needsUpdate=true}
+  }
   function unit(id){return ent.h[id]||ent.m[id]||ent.j[id]||bldObjs[id]}
   function height(u){
     if(!u)return 1.55;
@@ -106,15 +184,14 @@ const RiftAttacks=(()=>{
   function seen(u){return u&&!u.hidden&&!u.dead&&u.alive!==false&&u.x!=null&&u.z!=null}
   function launch(e){
     const tower=e.k==='tat',a=unit(e.a),b=unit(e.b);
+    // A victim killed in this snapshot may already be gone. Keep the attack pose.
+    if(!tower&&e.c>=0&&seen(a))a.basicReq=true;
     if(!tower&&(!seen(b)||a?.hidden))return;
     const x=seen(a)?a.x:e.x,z=seen(a)?a.z:e.z;
     const tx=seen(b)?b.x:e.tx,tz=seen(b)?b.z:e.tz;
     if(!Number.isFinite(x+z+tx+tz))return;
     const monster=e.c===-9,creep=!tower&&!monster&&e.c<0;
-    if(!tower&&seen(a)){
-      if(monster)a.lunge=.44;
-      else if(!creep)a.basicReq=true;
-    }
+    if(monster&&seen(a))a.lunge=.44;
     const ranged=tower||e.ps>0;
     const priority=tower||e.a===myId||e.b===myId?3:creep?1:2;
     let i=live;
@@ -141,8 +218,10 @@ const RiftAttacks=(()=>{
     s.life=tower?.265:s.crit||s.big?.23:creep?.14:.18;
     s.width=(tower?.9+.08*s.stage:creep?(e.c===-3?.7:.46):s.big?1.16:monster?.72:.81)*(s.crit?1.23:1);
     const team=tower?e.tm:a?.team;
-    s.tint=e.cr?0xffbb37:tower?(team===myTeam?0x39caff:0xff491a):monster?(s.big?MCOL[a.type]:0xff9951):
-      creep?(team===myTeam?0x54dfff:0xff6756):palette[e.c]||0xffd981;
+    s.tint=RiftColors[e.c]?.trail??(e.cr?0xffbb37:tower?(team===myTeam?0x39caff:0xff491a):monster?(s.big?MCOL[a.type]:0xff9951):
+      creep?(team===myTeam?0x54dfff:0xff6756):palette[e.c]||0xffd981);
+    s.blade=!ranged&&!!a?.g?.userData.hr?.rig?.weapon&&!a.g.userData.hr.imported;
+    if(e.c===7)s.y+=.74;
     s.direction=(e.a&1)?1:-1;
     RiftSound.attack(s,false);
   }
@@ -163,6 +242,11 @@ const RiftAttacks=(()=>{
       const length=Math.hypot(tx,ty,tz)||.001;
       const f=Math.min(1,(s.tower?6.2:s.arrow?5:s.creep?2.8:4.35)/length);
       strip(s,x-tx*f,y-ty*f,z-tz*f,x+tx*f*.22,y+ty*f*.22,z+tz*f*.22,s.width,0,s.arrow?4:0,fade,p);
+      if(s.ch===7){
+        s.tint=RiftColors[7].light;
+        strip(s,x-tx*f,y-ty*f,z-tz*f,x,y,z,.27,.48,1,.85*fade,p);
+        s.tint=RiftColors[7].trail;
+      }
       if(!s.creep&&!s.done)flash(s,x,y,z,s.width*1.47,s.arrow?.51:.84);
       if(!s.done&&s.age<.135)flash(s,s.x,s.y,s.z,s.width*(1.55+7*s.age),1-s.age/.135);
     }else{
@@ -182,6 +266,7 @@ const RiftAttacks=(()=>{
     }
   }
   function update(dt,frustum){
+    updateTrails(dt,frustum);
     n=0;
     for(let i=0;i<live;){
       const s=slots[i],old=s.age;
@@ -209,7 +294,7 @@ const RiftAttacks=(()=>{
       sphere.center.set(s.ranged?s.px:s.tx,s.ranged?s.py:s.ty,s.ranged?s.pz:s.tz);
       sphere.radius=9;
       if(!frustum.intersectsSphere(sphere))continue;
-      if(!s.done)drawFlight(s,s.age/s.flight);
+      if(!s.done){if(!s.blade)drawFlight(s,s.age/s.flight)}
       else{
         const p=(s.age-s.flight)/s.life,r=s.width;
         const lift=s.big?2.9:1.84;
@@ -221,5 +306,5 @@ const RiftAttacks=(()=>{
     mesh.visible=n>0;geo.instanceCount=n;
     if(n)for(const a of channels){a.updateRange.count=n*4;a.needsUpdate=true}
   }
-  return {mesh,launch,update,capacity,get count(){return live},reset(){live=0;n=0;geo.instanceCount=0;mesh.visible=false}};
+  return {mesh,trails,launch,update,capacity,get count(){return live},reset(){for(const path of paths){path.len=0;path.owner=null}trails.visible=false;live=0;n=0;geo.instanceCount=0;mesh.visible=false}};
 })();

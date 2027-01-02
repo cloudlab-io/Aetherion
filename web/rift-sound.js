@@ -61,7 +61,7 @@ const RiftSound=(()=>{
     node.onended=()=>{node.disconnect();if(v.source===node)v.source=null};
     node.start(now,cue[0],cue[1]);
   }
-  // The six groups mirror the match's ordered spell catalogue. Variations
+  // These groups mirror the match's ordered spell catalogue. Variations
   // in pitch and the release sound separate spells from the same school.
   const casts=[
     'flame','ward','surge','void','arc','ice','wind','ward','wind','flame','wind','void',
@@ -69,7 +69,8 @@ const RiftSound=(()=>{
     'bow','bow','cannon','ward','cannon','bow','void','bow','void','bow','blade','bow',
     'wind','void','wind','ward','arc','arc','void','ward','stone','blade','stone','wind',
     'flame','flame','light','wind','ward','ward','flame','beam','flame','void','flame','void',
-    'arc','flame','wind','light','void','surge','ward','void','light','ward','beam','void'
+    'arc','flame','wind','light','void','surge','ward','void','light','ward','beam','void',
+    'shard','ward','arc','light','blade','wind','void','claw','strike','ward','flame','cannon'
   ];
   const speeds=[1.05,.9,1.14,.84,1.18,.97,1.32,.88,1.04,.75,.76,.83];
   function cast(e){
@@ -103,7 +104,7 @@ const RiftSound=(()=>{
   function impact(e,i){
     play(releases[casts[i]]||'burst',e.x,e.z,e.big?.61:.42,e.big?.83:1.17);
   }
-  const attacks=['ember','shard','blade','wind','bolt','ember','bolt'];
+  const attacks=['ember','shard','blade','wind','bolt','ember','bolt','shard','blade','blade'];
   function attack(s,hit){
     const p=s.src===myId||s.id===myId?3:s.tower?2:s.creep?0:1;
     const loud=s.tower?.56:s.creep?.18:s.big?.51:s.monster?.33:.4;

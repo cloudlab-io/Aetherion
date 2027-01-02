@@ -174,12 +174,38 @@ SPELLS.push(
   m2s('Sun Sweep', '☀️', 'beam', 'line', 13, 80, 0xffb040, [95, 22], 'A beam of sunlight that sweeps across a wide arc.', { rng: 30, w: 4 }),
   m2s('Eclipse', '🌑', 'judge', 'circle', 75, 140, 0xffc860, [260, 60], 'ULTIMATE. A black sun falls on a huge area, crushing and stunning.', { r: 11, rng: 40, ap: .9, lv: 6 }));
 CH.push(Object.assign({}, CH[0], { n: 'Maykr', role: 'Mage II', col: 0xb080ff }));
+// Personal books follow the six legacy books. Every book has three techniques and a level-six finisher.
+function champion(template, stats, kit) {
+  CH.push({ ...CH[template], ...stats, book: SPELLS.length });
+  kit.forEach(([n, ic, k, cd, mp, rng, size, col, dmg, ap, ad, d], j) => {
+    SPELLS.push({ n, ic, k, cd, mp, rng, col, dmg, ap, ad, split: template !== 0, lv: j === 3 ? 6 : 1,
+      d: (j === 3 ? 'ULTIMATE. ' : '') + d, ...(k === 'line' ? { w: size } : { r: size }) });
+  });
+}
+champion(0, { n: 'Xelqoris', role: 'Prismatic Sovereign', fixedRole: 'mage', col: 0xb97aff, mp: [365, 45], ps: 41 }, [
+  ['Twin Facets','⋈','circle',5,39,23,2.5,0xc07aff,[67,15],.53,0,'Two rays meet at your aim point. Enemies caught by both take 60% extra damage.'],
+  ['Glass Cage','⬡','circle',10,60,19,6,0x87ffbb,[78,16],.55,0,'After 1 second the rim cuts and roots for 1.4s. The hollow center is safe.'],
+  ['Refraction','✧','circle',12,55,21,6,0xdf98ff,[58,13],.45,0,'Scatter light between enemies. Hit up to four targets, then each sends a shard back to the first.'],
+  ['Prism Court','✵','circle',59,110,26,8,0x96ffcc,[164,33],.94,0,'Three closing rings strike at radii 8, 6 and 4. Each hit inside slows and increases the next pulse by 50%.']
+]);
+champion(2, { n: 'Nyxarion', role: 'Violet Eclipse', fixedRole: 'jungle', col: 0xa855ff, rng: 4.5, ai: .86, ps: 0, ms: 7.15, mp: [320,38] }, [
+  ['Moon Reap','☾','burst',5,32,0,7,0xb876ff,[48,13],.31,.67,'Sweep the scythe. The outer half deals 50% extra damage and heals you for 3% max health once.'],
+  ['Nightwake','➶','line',10,46,11,1.9,0x8543ff,[49,13],.4,.59,'Dash up to 11 units. A delayed blade cuts back along the path, slowing enemies by 45%.'],
+  ['Shade Debt','⧖','circle',11,50,16,5,0xd5aaff,[51,12],.38,.5,'Bind enemies to a shadow for 1.6s. Moving away increases the final cut by up to 120%.'],
+  ['Last Moon','☽','circle',54,95,16,7,0xa74fff,[153,31],.63,1.1,'Reap the weakest champion in the circle, gaining up to double damage from missing health. On kill, the blade jumps to the next victim, up to three cuts.']
+]);
+champion(3, { n: 'Solvarion', role: 'Eclipse Nemesis', fixedRole: 'front', col: 0xffbf49, mp: [320,40], rng: 4.6 }, [
+  ['Sun Scar','✦','line',6,38,14,2.1,0xffa029,[52,12],.31,.61,'Carve a burning seam with your greatsword. It erupts again after 0.85s for 70% damage.'],
+  ['Gilt Guard','◈','burst',13,49,0,7,0xffdf71,[42,10],.32,.36,'Shield for 2 seconds. Your starting position erupts for extra damage equal to 80% of the shield spent.'],
+  ['Oathbrand','✠','circle',10,46,13,5,0xff8728,[41,11],.22,.43,'Brand enemies for 4s. Your first basic hit on each consumes its seal, dealing bonus damage and healing you.'],
+  ['Crownfall','♛','burst',63,105,0,10,0xffce57,[155,32],.71,.92,'Plant a solar crown. The outer band strikes first and roots, then the full circle falls. Enemies hit twice are stunned.']
+]);
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane.
 //   slot 0 = MID mage · slot 1 = TOP fighter · slot 4 = JUNGLE (bot Phoenix jungler, unless a player takes it) · slot 2 = BOT marksman · slot 3 = BOT support
 // A real player takes the slot that matches the role they picked; bots play every other slot with its own role.
 const SLOT_ROLE = ['mage', 'front', 'late', 'support', 'jungle'], SLOT_LANE = ['mid', 'top', 'bot', 'bot', 'top'];
-const ROLE_CH = { mage: [0, 1, 4], front: [3, 2], late: [1, 0], support: [4], jungle: [5] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
+const ROLE_CH = { mage: [0, 1, 4, 7], front: [3, 2, 9], late: [1, 0], support: [4], jungle: [5, 8] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
 const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the Dragon and Drovalt, ambush lanes', mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
 for (const c of CH) c.sk = SPELLS;
 const JGI = (() => { const o = {}; for (const [i, x] of SPELLS.entries()) if (x.jg) o[x.jg] = i; return { fd: o.fd, spl: o.spl, song: o.song, flock: o.flock, shd: o.shd, shell: o.shell, rect: o.rect, laser: o.laser, call: o.call, clone: o.clone, magma: o.magma, swarm: o.swarm }; })();   // Phoenix spell indices by key
@@ -687,7 +713,7 @@ const JG_FARM_AT = 480;   // bot marksman stays out of the jungle before 8:00
 for (const [role, names] of Object.entries({ mage: ['Archmage Diadem', 'Void Prism'], front: ['Sunforged Aegis', 'Frostguard Mantle'], late: ['Lastlight Longbow', 'Skyfall Longbow'], support: ['Lifeline Reliquary', 'Starfall Mantle'], jungle: ['Sunforged Aegis', 'Titan Heart'] })) {
   const b = BOT_BUILDS[role], extra = names.map(itemId).find(i => !b.includes(i)); if (b.length < MAXI && extra !== undefined) b.push(extra);
 }
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, m2: M2, msets: M2_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, book: c.book, fixedRole: c.fixedRole, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, m2: M2, msets: M2_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
   constructor(id) {
@@ -723,7 +749,7 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), sunSeals: null, chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     placeSpawn(h);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
@@ -771,7 +797,7 @@ class Game {
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
     if (h.role === 'jungle') {   // ANCIENT FLAME passive: hybrid fighter, flexible health. Level 10 = INFERNO FORM (on fire): a bit more of everything
-      const inf = h.lvl >= 10; h.maxhp = Math.round(h.maxhp * (1.18 + (inf ? .07 : 0))); h.ap += 10 + 5 * L; h.ar += 6 + L * 1.3; h.mr += 6 + L * 1.3; h.hpr += 1.6; h.mpr += 1 + L * .18;
+      const inf = h.ch === PH_CH && h.lvl >= 10; h.maxhp = Math.round(h.maxhp * (1.18 + (inf ? .07 : 0))); h.ap += 10 + 5 * L; h.ar += 6 + L * 1.3; h.mr += 6 + L * 1.3; h.hpr += 1.6; h.mpr += 1 + L * .18;
       if (inf) { h.ad *= 1.06; h.ap = Math.round(h.ap * 1.06) + 12; h.ms0 *= 1.03; h.hpr += 1.2; }
     }
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
@@ -792,7 +818,9 @@ class Game {
       }
     }
     role = ROLE_OK[role] ? role : 'mage';
-    if (role === 'jungle') ch = PH_CH; else if (ch === PH_CH) role = 'jungle';   // the Phoenix is jungle only, jungle is Phoenix only
+    if (CH[ch].fixedRole) role = CH[ch].fixedRole;
+    else if (role === 'jungle') ch = PH_CH;
+    else if (ch === PH_CH) role = 'jungle';
     const cnt = [0, 0]; for (const h of this.heroes) if (h.p) cnt[h.team]++;
     let team = cnt[0] <= cnt[1] ? 0 : 1;
     if (!this.heroes.some(q => q.bot && !q.rsv)) { for (const q of this.heroes) q.rsv = null; this.resv.clear(); }   // every free slot is held for someone: release the holds rather than refuse a new player
@@ -802,12 +830,12 @@ class Game {
     const pool = botsOf(team);
     const h = (role === 'jungle' ? pool.find(q => q.slot === 4) : null) || pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
     if (!h) return null;
-    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
+    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.dash = null; h.sunSeals = null; h.cd.fill(0); h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp;
-    h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
+    h.joinTip = { t: this.t + 2.5, s: 'You play the ' + (ch === 8 ? 'JUNGLE as Nyxarion. Clear camps and ambush lanes' : LANE_TIP[role]) + '. Bots cover the other roles.' };
     return h;
   }
-  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; h.ch = SLOT_ROLE[h.slot] === 'jungle' ? PH_CH : (h.ch === PH_CH ? 3 : h.ch); h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = CH[h.ch].fixedRole || SLOT_ROLE[h.slot]; if (!CH[h.ch].fixedRole) h.ch = h.role === 'jungle' ? PH_CH : (h.ch === PH_CH ? 3 : h.ch); h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
@@ -990,8 +1018,9 @@ class Game {
   // ---------- spells ----------
   cast(h, i, ax, az, tid) {
     if (h.dead || h.stun > this.t || i < 0 || i >= SPELLS.length || this.phase !== 'play') return;
-    const base = this.base(h); if (i < base || i >= base + 12) return;   // every role only owns its own spell book
+    const base = this.base(h); if (i < base || i >= base + (CH[h.ch].book ? 4 : 12) || !Number.isFinite(ax + az)) return;   // every role only owns its own spell book
     const ab = SPELLS[i];
+    if (i === 77 && (h.root > this.t || h.dash)) return;
     if (ab.k === 'hurr' && h.hur) { if (this.t - h.hur.t0 > .5) this.endHur(h); return; }   // toggle off
     if (ab.k === 'orb' && h.orb) { if (this.t - h.orb.t0 > .4) this.endOrb(h); return; }
     if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
@@ -1013,6 +1042,7 @@ class Game {
     if (fxs.blade) h.blade = this.t + 4;                                                                                                  // Spellweaver Loom: SPELLBLADE
     if (fxs.surge) { h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, 25), this.t + 1.5]; this.emit({ k: 'ifx', f: 'surge', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
     const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: Math.round(dx * 1000) / 1000, dz: Math.round(dz * 1000) / 1000 };   // 3 decimals: r1 rounding bent the drawn beam by up to ~3 degrees
+    if (CH[h.ch].book) return this.personalCast(h, fx, ab, dmg, dl);
     if (ab.forceCrit) dmg *= this.critMul(h);   // Headshot always crits
     const abx = ab.rootS ? Object.assign({}, ab, { root: ab.rootS[0] + ab.rootS[1] * h.lvl + (fxs.warden ? .4 : 0) }) : ab;   // Binding Light: root time scales with level
     switch (ab.k) {
@@ -1107,7 +1137,140 @@ class Game {
   }
   endHur(h) { if (!h.hur) return; const hu = h.hur; h.hur = null; h.cd[hu.i] = this.t + hu.ab.cd * (1 - h.cdr); this.sfx('hurend', h.x, h.z, h.team, { id: h.id }); }
   endOrb(h) { if (!h.orb) return; const u = h.orb.until; h.orb = null; h.gh = false; if (Math.abs(h.inv - u) < .01) h.inv = 0; if (Math.abs(h.noAtk - u) < .01) h.noAtk = 0; h.haste = [0, 0]; this.sfx('orb', h.x, h.z, h.team, { id: h.id, on: 0 }); }
-  base(h) { return h.role === 'mage' && CH[h.ch].n === 'Maykr' ? M2 : ROLE_BASE[h.role || 'mage'] || 0; }
+  personalCast(h, fx, ab, dmg, distance) {
+    const { x, z } = h, { dx, dz, i } = fx, radius = ab.r, ch = h.ch;
+    const range = ab.k === 'circle' ? Math.min(distance, ab.rng) : ab.rng;
+    const X = x + dx * range, Z = z + dz * range;
+    this.emit({ ...fx, ax: r1(X), az: r1(Z), r: radius }, x, z, h.team);
+    const later = (time, fn) => this.q.push({ t: this.t + time, fn: () => {
+      if (h.ch === ch && !h.dead && this.phase === 'play') fn();
+    } });
+    const valid = e => e && !e.kind && !e.dead && e.hp > 0 && e.alive !== false &&
+      !(e.inv > this.t) && !this.wallBlocks(h, e);
+    const nearby = (a, b, r) => this.foes(h.team).filter(e => hyp(e.x-a, e.z-b) <= r && valid(e));
+    const hit = (e, scale = 1, cc) => this.hitEffects(h, e, cc && !(e.ccImm > this.t) ? { ...ab, ...cc } : ab, dmg * scale);
+    // Network endpoints are the authoritative hit geometry, including a dash stopped by terrain.
+    const draw = (a, b, r, time, ex, ez) => this.emit({ k: 'sigil', i, x: r1(a), z: r1(b), r, time, ex, ez }, a, b, h.team);
+    const beamHit = (e, a, b, u, v, w) => {
+      const l = (u-a)**2 + (v-b)**2;
+      const f = clamp(((e.x-a)*(u-a)+(e.z-b)*(v-b))/(l || 1),0,1);
+      return hyp(e.x-a-(u-a)*f, e.z-b-(v-b)*f) <= w;
+    };
+    const cut = (u, v, multiplier, cc) => {
+      draw(x,z,ab.w,.4,u,v);
+      for (const e of nearby(x,z,ab.rng+ab.w)) if (beamHit(e,x,z,u,v,ab.w)) hit(e,multiplier,cc);
+    };
+    switch (i - CH[ch].book) {
+      case 0:
+        if (ch === 7) {
+          const sides = [-1,1].map(s => [x-s*dz*4,z+s*dx*4]);
+          for (const [a,b] of sides) draw(a,b,1.5,.46,X,Z);
+          for (const e of nearby(x,z,ab.rng+radius)) {
+            const n = sides.filter(([a,b]) => beamHit(e,a,b,X,Z,radius*.6)).length;
+            if (n) hit(e,n === 2 ? 1.6 : 1);
+          }
+        } else if (ch === 8) {
+          let healed = false;
+          draw(x,z,radius,.5);
+          for (const e of nearby(x,z,radius)) {
+            const edge = hyp(e.x-x,e.z-z) >= radius/2;
+            hit(e,edge ? 1.5 : 1);
+            if (edge && !healed) { this.heal(h,h.maxhp*.03); healed = true; }
+          }
+        } else { cut(X,Z,1); later(.85,() => cut(X,Z,.7)); }
+        break;
+      case 1:
+        if (ch === 7) {
+          draw(X,Z,radius,1);
+          later(1,() => {
+            draw(X,Z,radius,.3);
+            for (const e of nearby(X,Z,radius)) if (hyp(e.x-X,e.z-Z) >= radius-2.4) hit(e,1,{ root: 1.4 });
+          });
+        } else if (ch === 8) {
+          h.path = []; h.dash = { dx, dz, spd: 55, left: range };
+          later(.24,() => {
+            const u = h.x, v = h.z;
+            draw(x,z,ab.w,.36,u,v);
+            later(.36,() => cut(u,v,1,{ slow: [45,1.6] }));
+          });
+        } else {
+          const value = 70 + dmg + .05*h.maxhp;
+          this.giveShield(h,value,2);
+          const shield = h.sh, initial = Math.min(value,shield[0]);
+          draw(x,z,radius,2);
+          later(2,() => {
+            const spent = clamp(initial-shield[0],0,initial);
+            draw(x,z,radius,.42);
+            for (const e of nearby(x,z,radius)) hit(e,1+.8*spent/dmg);
+          });
+        }
+        break;
+      case 2: {
+        draw(X,Z,radius,.48);
+        const group = nearby(X,Z,radius);
+        if (ch === 7) {
+          group.sort((a,b) => hyp(a.x-X,a.z-Z)-hyp(b.x-X,b.z-Z));
+          const first = group[0];
+          for (const e of group.slice(0,4)) {
+            hit(e);
+            if (e !== first) later(.36,() => {
+              if (valid(first)) { draw(e.x,e.z,.8,.28,first.x,first.z); hit(first,.38); }
+            });
+          }
+        } else for (const e of group) {
+          if (ch === 8) {
+            const a = e.x, b = e.z;
+            draw(a,b,1.6,1.6);
+            later(1.6,() => {
+              if (valid(e)) { draw(a,b,1,.38,e.x,e.z); hit(e,1+Math.min(1.2,hyp(e.x-a,e.z-b)*.15)); }
+            });
+          } else {
+            hit(e);
+            (e.sunSeals ||= new Map()).set(h.id,{ until: this.t+4, dmg });
+          }
+        }
+        break;
+      }
+      case 3: {
+        const marked = new Map();
+        if (ch === 7) {
+          for (let j=0;j<3;j++) {
+            const r = radius-2*j;
+            const pulse = () => {
+              draw(X,Z,r,.62);
+              for (const e of nearby(X,Z,r)) {
+                const n = marked.get(e) || 0;
+                hit(e,(1+.5*n)/3,{ slow: [32,.85] }); marked.set(e,n+1);
+              }
+            };
+            if (j) later(j*.62,pulse); else pulse();
+          }
+        } else if (ch === 8) {
+          draw(X,Z,radius,.4);
+          const reap = n => {
+            const rank = e => (e.cls === 'h' ? 0 : 2) + e.hp/(e.maxhp || e.hp);
+            const e = nearby(X,Z,radius).sort((a,b) => rank(a)-rank(b))[0];
+            if (!e) return;
+            draw(h.x,h.z,2,.38,e.x,e.z); draw(e.x,e.z,3.4,.38);
+            hit(e,2-e.hp/(e.maxhp || e.hp));
+            if ((e.dead || e.hp <= 0) && n < 3) later(.24,() => reap(n+1));
+          };
+          later(.4,() => reap(1));
+        } else {
+          draw(x,z,radius,1.25);
+          for (const e of nearby(x,z,radius)) if (hyp(e.x-x,e.z-z) >= radius*.5) {
+            hit(e,.45,{ root: 1.4 }); marked.set(e,true);
+          }
+          later(1.25,() => {
+            draw(x,z,radius,.52);
+            for (const e of nearby(x,z,radius)) hit(e,1,marked.has(e) ? { stun: 1.15 } : null);
+          });
+        }
+      }
+    }
+  }
+  base(h) { return CH[h.ch].book || this.roleBase(h); }
+  roleBase(h) { return h.role === 'mage' && CH[h.ch].n === 'Maykr' ? M2 : ROLE_BASE[h.role || 'mage'] || 0; }
   m2foes(h, x, z, r) { return this.foes(h.team).filter(e => !e.kind && e.hp > 0 && hyp(e.x - x, e.z - z) <= r + (e.rad || .8)); }
   m2fx(f, x, z, r, d, ab, more) { this.emit(Object.assign({ k: 'm2', f, x: r1(x), z: r1(z), r, d, c: ab.col, n: ab.n }, more), x, z); }
   mk2(h, ab, dmg, dx, dz, ax, az) {
@@ -1558,6 +1721,13 @@ class Game {
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
     this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = h.role === 'jungle' ? this.dealDmg(h, e, dmg * .6, 'p', { aa: 1 }) + (e.hp > 0 && !e.dead ? this.dealDmg(h, e, dmg * .4 + h.ap * .12, 'm', { aa: 1 }) : 0) : this.dealDmg(h, e, dmg, 'p', { aa: 1 }); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+        const seal = h.ch === 9 && e.sunSeals && e.sunSeals.get(h.id);
+        if (seal && seal.until > this.t && !h.dead) {
+          e.sunSeals.delete(h.id);
+          this.heal(h,.04*h.maxhp);
+          this.dealDmg(h,e,seal.dmg,'m');
+          this.emit({ k: 'sigil', i: 82, x: r1(e.x), z: r1(e.z), r: 2.8, time: .42 },e.x,e.z,h.team);
+        }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
@@ -1721,7 +1891,21 @@ class Game {
     const c0 = h.cd[i]; this.cast(h, i, x, z, id | 0); const went = h.cd[i] !== c0; if (went) (h.bUse || (h.bUse = {}))[i] = t; return went;
   }
   // role-specific spell use against the nearest visible enemy champion e (distance d)
+  botPersonal(h, e, d, farm) {
+    if (!e || e.kind || h.dash) return;
+    const base = this.base(h);
+    for (const j of farm ? [0,2] : [3,0,2,1]) {
+      const a = SPELLS[base+j];
+      if (d > (a.rng || a.r) || (base+j === 77 && d < 5)) continue;
+      if (base+j === 79 && e.hp > e.maxhp*.55) continue;
+      if (base+j === 73) {
+        const ratio = (d-4.6)/Math.max(.01,d);
+        if (this.botGo(h,base+j,h.x+(e.x-h.x)*ratio,h.z+(e.z-h.z)*ratio,e.id)) return;
+      } else if (this.botGo(h,base+j,e.x,e.z,e.id)) return;
+    }
+  }
   botCast(h, e, d) {
+    if (CH[h.ch].book) return this.botPersonal(h,e,d,false);
     const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, go = (i, x, z, id) => this.botGo(h, i, x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id), inR = i => d <= (SPELLS[i].rng || 0) - 1, mana = h.mp > h.maxmp * .35;
     if (role === 'late') {          // MARKSMAN: buff the basic attacks, snipe, roll away when caught
       const ar = this.atkRng(h);
@@ -1855,6 +2039,7 @@ class Game {
   botClear(h, tg, d) {   // normal damage spells on monsters / minions; third spells are saved for champions
     if (h.mp < h.maxmp * .3) return;
     const base = this.base(h);
+    if (CH[h.ch].book) return this.botPersonal(h,tg,d,true);
     for (let i = base; i < base + 12; i++) { const a = SPELLS[i]; if (i % 3 !== 2 && ['line', 'circle', 'zap', 'burst', 'lbuf'].includes(a.k) && d <= (a.rng || this.atkRng(h)) && this.botGo(h, i, tg.x, tg.z, tg.id)) return; }
   }
   // way home that avoids standing enemy turrets, visible enemies and enemy waves: jungle when a lane is dangerous, the lane when it is clear
@@ -1928,6 +2113,7 @@ class Game {
   }
   // makes sure every spell in the kit gets used: escapes, saves and heals first, then everything offensive in a fight
   botKit(h) {
+    if (CH[h.ch].book) return;
     if (h.dead || h.chan || h.orb || h.rc > 0) return;
     const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, f = FOUNT[h.team], dist = a => hyp(a.x - h.x, a.z - h.z);
     const foes = this.heroes.filter(e => e.team !== h.team && !e.dead && dist(e) < 44 && this.seen(h.team, e.x, e.z, e)).sort((a, b) => dist(a) - dist(b)), e = foes[0], d = e ? dist(e) : 1e9;
@@ -1963,6 +2149,7 @@ class Game {
   }
   // big spells get first call on mana, before the cheaper ones spend it
   botUlt(h) {
+    if (CH[h.ch].book) return;
     if (h.dead || h.chan || h.orb || h.rc > 0) return;
     const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), foes = this.heroes.filter(e => e.team !== h.team && !e.dead && gap(e, h) < 44 && this.seen(h.team, e.x, e.z, e));
     if (!foes.length) return;
@@ -2364,6 +2551,7 @@ class Game {
   // 4) Dragon / Drovalt when strong enough and uncontested  5) clear jungle camps (own side first)  6) otherwise push the lane with the most advanced allied wave.
   // Returns true when it set the movement / target this tick; false hands control to the normal fight-and-push code (which also casts through botCastJg).
   botCastJg(h, e, d, farm) {
+    if (CH[h.ch].book) return this.botPersonal(h,e,d,farm);
     const t = this.t, hpf = h.hp / h.maxhp, mana = h.mp > h.maxmp * (farm ? .45 : .25), J = JGI, go = (i, x, z, id) => this.botGo(h, i, x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id);
     if (!farm) {
       if (hpf < .28 && d < 32 && go(J.shell, h.x, h.z, 0)) return;
@@ -2488,7 +2676,7 @@ class Game {
       case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, 2-GO, GO-2), clamp(+m.z || 0, 2-GO, GO-2)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
       case 'atk': if (!h.dead) { let tg = m.id ? this.byId(m.id | 0) : null; if (!tg) { let bd = 1e9; const rng = this.atkRng(h) + 2.5; for (const e of this.foes(h.team)) { if (e.kind && !this.targetable(e)) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue; const d = hyp(e.x - h.x, e.z - h.z) - (e.kind ? e.r : 0); const w = d - (e.cls === 'h' ? 3 : 0); if (d < rng && w < bd) { tg = e; bd = w; } } } if (tg && tg.team !== h.team) { h.chase = tg.id; h.dir = null; h.path = []; } } break;
-      case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
+      case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, Number.isFinite(m.x) ? m.x : h.x, Number.isFinite(m.z) ? m.z : h.z, m.id | 0); break;
       case 'rc': if (!h.dead && !h.rc && h.stun <= now) { h.rc = 10; h.path = []; h.chase = 0; h.dir = null; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } break;
       case 'buy': { const it = m.it | 0, d = ITEMS[it]; if (!d || h.dead && false) break; const f = FOUNT[h.team]; if (!(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) { this.to(p, { t: 'ev', k: 'msg', s: 'You can only shop at your base (or while dead).' }); break; }
         if (d[4] === 'potion') { this.buyPotion(h, p, it); break; }

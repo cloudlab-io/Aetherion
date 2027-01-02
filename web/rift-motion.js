@@ -54,14 +54,23 @@ const RiftMotion=(()=>{
     const s=H.motion||(H.motion=bind(H));
     for(const o of s.parts)o.b.quaternion.copy(o.base);
     const cast=e.castReq;
+    // One additive reaction per hit, independent of the current action.
+    if(e.hitReq){s.hurt=e.hitReq;s.hitAge=0;e.hitReq=0}
+    if(s.hurt){
+      s.hitAge+=dt;
+      if(s.hitAge>=.24||rc||e.dead)s.hurt=0;
+    }
+    s.recoil=s.hurt?sin(s.hitAge*PI/.24)*s.hurt*(1-s.hitAge/.24):0;
     if(rc||e.dead){s.duration=0;s.age=1}
     else if(cast!==undefined){
-      s.casting=true;s.age=0;s.index=cast;
+      s.casting=true;s.age=0;s.index=cast;s.action=(s.action||0)+1;
       s.heavy=!!(DEF.sp[cast]?.cd>=35);
       s.duration=s.heavy?.94:cast===1?.99:.64;
     }else if(e.basicReq&&(s.age>=s.duration*.53||!s.casting)){
       s.casting=false;s.age=0;s.side*=-1;
-      s.duration=s.c===3?.45:s.c===2?.32:.39;
+      s.combo=s.clock-(s.lastAttack??-10)>2.3?0:(s.combo+1)%3;
+      s.lastAttack=s.clock;s.action=(s.action||0)+1;
+      s.duration=s.c===9?.57:s.c===8?.48:s.c===7?.46:s.c===3?.45:s.c===2?.32:.39;
     }
     e.castReq=undefined;e.basicReq=false;
     s.age+=dt;s.clock+=dt;
@@ -124,17 +133,20 @@ const RiftMotion=(()=>{
     const s=H.motion,c=s.c,j=s.j,w=s.weight,p=s.phase,k=cos(p),a=s.attack,b=s.spell,l=s.load;
     const m=H.mesh;
     if(c!==6)H.mixer.update(dt);
+    // Reapply after recall lift is set. Avoid accumulating a reaction in the bind pose.
+    if(c>=7){m.rotation.x=-.2*s.recoil;m.position.z=-.26*s.recoil;return}
     for(const o of s.parts)o.base.copy(o.b.quaternion);
     m.position.x=m.position.z=m.rotation.x=m.rotation.z=0;
     if(e.dead||H.rc)return;
+    m.rotation.x=-.17*s.recoil;m.position.z=-.23*s.recoil;
     if(c===6){
       const st=H.maykr.userData.st;
-      st.strike=a;st.load=l;st.invoke=b;st.turn=s.turn;st.move=w;st.side=s.side;
+      st.strike=a;st.load=l+.42*s.recoil;st.invoke=b;st.turn=s.turn;st.move=w;st.side=s.side;
     }else if(c===5){
       // The phoenix has separate skeletons for both forms. Layer a diving
       // peck and a rising fan over the live wing beats of either form.
-      m.position.y+=.78*b-.39*a+.15*l;m.position.z=.8*a-.27*l;
-      m.rotation.x=.4*a-.32*b;m.rotation.z=.34*s.turn+.13*s.side*a;
+      m.position.y+=.78*b-.39*a+.15*l;m.position.z+=.8*a-.27*l;
+      m.rotation.x+=.4*a-.32*b;m.rotation.z=.34*s.turn+.13*s.side*a;
     }else if(c===0){
       const flap=.14*w*sin(p)+.32*b-.19*a;
       pose(j.wl,0,0,flap);pose(j.wr,0,0,-flap);
@@ -143,12 +155,12 @@ const RiftMotion=(()=>{
       pose(j.tl,0,.28*sin(p-.4)*w-.32*s.turn);pose(j.tip,0,.32*sin(p-1.4)*w);
       pose(j.legL,-.34*k*w);pose(j.legR,.34*k*w);
       pose(j.clawL,.25*k*w-.42*a);pose(j.clawR,-.25*k*w-.42*a);
-      m.position.z=.76*a-.24*l;m.position.y+=b*.54+w*.11*sin(p*2);
+      m.position.z+=.76*a-.24*l;m.position.y+=b*.54+w*.11*sin(p*2);
     }else{
       const style=rigs[c],swing=w*k,wind=s.casting?0:s.side*(.44*l-.55*a);
       m.position.x=style[5]*w*sin(p);
       m.position.y+=w*(.07-.13*k*k)-.12*l+(c===4?.22:.06)*b;
-      m.position.z=(c===2?.66:c===3?.46:.22)*a-.13*l;
+      m.position.z+=(c===2?.66:c===3?.46:.22)*a-.13*l;
       pose(j.hip,0,-.115*swing,.056*w*sin(p));
       pose(j.chest,style[4]*w+.18*a-.13*l-.09*b,.26*swing+wind,.17*s.turn*w-.05*w*sin(p));
       pose(j.head,-style[4]*w*.65-.11*a,-.11*swing-.6*wind,-.09*s.turn*w);

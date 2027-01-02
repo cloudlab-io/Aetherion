@@ -597,12 +597,38 @@ SPELLS.push(
   m2s('Sun Sweep', '☀️', 'beam', 'line', 13, 80, 0xffb040, [95, 22], 'A beam of sunlight that sweeps across a wide arc.', { rng: 30, w: 4 }),
   m2s('Eclipse', '🌑', 'judge', 'circle', 75, 140, 0xffc860, [260, 60], 'ULTIMATE. A black sun falls on a huge area, crushing and stunning.', { r: 11, rng: 40, ap: .9, lv: 6 }));
 CH.push(Object.assign({}, CH[0], { n: 'Maykr', role: 'Mage II', col: 0xb080ff }));
+// Personal books follow the six legacy books. Every book has three techniques and a level-six finisher.
+function champion(template, stats, kit) {
+  CH.push({ ...CH[template], ...stats, book: SPELLS.length });
+  kit.forEach(([n, ic, k, cd, mp, rng, size, col, dmg, ap, ad, d], j) => {
+    SPELLS.push({ n, ic, k, cd, mp, rng, col, dmg, ap, ad, split: template !== 0, lv: j === 3 ? 6 : 1,
+      d: (j === 3 ? 'ULTIMATE. ' : '') + d, ...(k === 'line' ? { w: size } : { r: size }) });
+  });
+}
+champion(0, { n: 'Xelqoris', role: 'Prismatic Sovereign', fixedRole: 'mage', col: 0xb97aff, mp: [365, 45], ps: 41 }, [
+  ['Twin Facets','⋈','circle',5,39,23,2.5,0xc07aff,[67,15],.53,0,'Two rays meet at your aim point. Enemies caught by both take 60% extra damage.'],
+  ['Glass Cage','⬡','circle',10,60,19,6,0x87ffbb,[78,16],.55,0,'After 1 second the rim cuts and roots for 1.4s. The hollow center is safe.'],
+  ['Refraction','✧','circle',12,55,21,6,0xdf98ff,[58,13],.45,0,'Scatter light between enemies. Hit up to four targets, then each sends a shard back to the first.'],
+  ['Prism Court','✵','circle',59,110,26,8,0x96ffcc,[164,33],.94,0,'Three closing rings strike at radii 8, 6 and 4. Each hit inside slows and increases the next pulse by 50%.']
+]);
+champion(2, { n: 'Nyxarion', role: 'Violet Eclipse', fixedRole: 'jungle', col: 0xa855ff, rng: 4.5, ai: .86, ps: 0, ms: 7.15, mp: [320,38] }, [
+  ['Moon Reap','☾','burst',5,32,0,7,0xb876ff,[48,13],.31,.67,'Sweep the scythe. The outer half deals 50% extra damage and heals you for 3% max health once.'],
+  ['Nightwake','➶','line',10,46,11,1.9,0x8543ff,[49,13],.4,.59,'Dash up to 11 units. A delayed blade cuts back along the path, slowing enemies by 45%.'],
+  ['Shade Debt','⧖','circle',11,50,16,5,0xd5aaff,[51,12],.38,.5,'Bind enemies to a shadow for 1.6s. Moving away increases the final cut by up to 120%.'],
+  ['Last Moon','☽','circle',54,95,16,7,0xa74fff,[153,31],.63,1.1,'Reap the weakest champion in the circle, gaining up to double damage from missing health. On kill, the blade jumps to the next victim, up to three cuts.']
+]);
+champion(3, { n: 'Solvarion', role: 'Eclipse Nemesis', fixedRole: 'front', col: 0xffbf49, mp: [320,40], rng: 4.6 }, [
+  ['Sun Scar','✦','line',6,38,14,2.1,0xffa029,[52,12],.31,.61,'Carve a burning seam with your greatsword. It erupts again after 0.85s for 70% damage.'],
+  ['Gilt Guard','◈','burst',13,49,0,7,0xffdf71,[42,10],.32,.36,'Shield for 2 seconds. Your starting position erupts for extra damage equal to 80% of the shield spent.'],
+  ['Oathbrand','✠','circle',10,46,13,5,0xff8728,[41,11],.22,.43,'Brand enemies for 4s. Your first basic hit on each consumes its seal, dealing bonus damage and healing you.'],
+  ['Crownfall','♛','burst',63,105,0,10,0xffce57,[155,32],.71,.92,'Plant a solar crown. The outer band strikes first and roots, then the full circle falls. Enemies hit twice are stunned.']
+]);
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane.
 //   slot 0 = MID mage · slot 1 = TOP fighter · slot 4 = JUNGLE (bot Phoenix jungler, unless a player takes it) · slot 2 = BOT marksman · slot 3 = BOT support
 // A real player takes the slot that matches the role they picked; bots play every other slot with its own role.
 const SLOT_ROLE = ['mage', 'front', 'late', 'support', 'jungle'], SLOT_LANE = ['mid', 'top', 'bot', 'bot', 'top'];
-const ROLE_CH = { mage: [0, 1, 4], front: [3, 2], late: [1, 0], support: [4], jungle: [5] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
+const ROLE_CH = { mage: [0, 1, 4, 7], front: [3, 2, 9], late: [1, 0], support: [4], jungle: [5, 8] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
 const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the Dragon and Drovalt, ambush lanes', mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
 for (const c of CH) c.sk = SPELLS;
 const JGI = (() => { const o = {}; for (const [i, x] of SPELLS.entries()) if (x.jg) o[x.jg] = i; return { fd: o.fd, spl: o.spl, song: o.song, flock: o.flock, shd: o.shd, shell: o.shell, rect: o.rect, laser: o.laser, call: o.call, clone: o.clone, magma: o.magma, swarm: o.swarm }; })();   // Phoenix spell indices by key
@@ -1111,7 +1137,7 @@ const JG_FARM_AT = 480;   // bot marksman stays out of the jungle before 8:00
 for (const [role, names] of Object.entries({ mage: ['Archmage Diadem', 'Void Prism'], front: ['Sunforged Aegis', 'Frostguard Mantle'], late: ['Lastlight Longbow', 'Skyfall Longbow'], support: ['Lifeline Reliquary', 'Starfall Mantle'], jungle: ['Sunforged Aegis', 'Titan Heart'] })) {
   const b = BOT_BUILDS[role], extra = names.map(itemId).find(i => !b.includes(i)); if (b.length < MAXI && extra !== undefined) b.push(extra);
 }
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, m2: M2, msets: M2_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, book: c.book, fixedRole: c.fixedRole, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, m2: M2, msets: M2_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
   constructor(id) {
@@ -1147,7 +1173,7 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), sunSeals: null, chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     placeSpawn(h);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
@@ -1195,7 +1221,7 @@ class Game {
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
     if (h.role === 'jungle') {   // ANCIENT FLAME passive: hybrid fighter, flexible health. Level 10 = INFERNO FORM (on fire): a bit more of everything
-      const inf = h.lvl >= 10; h.maxhp = Math.round(h.maxhp * (1.18 + (inf ? .07 : 0))); h.ap += 10 + 5 * L; h.ar += 6 + L * 1.3; h.mr += 6 + L * 1.3; h.hpr += 1.6; h.mpr += 1 + L * .18;
+      const inf = h.ch === PH_CH && h.lvl >= 10; h.maxhp = Math.round(h.maxhp * (1.18 + (inf ? .07 : 0))); h.ap += 10 + 5 * L; h.ar += 6 + L * 1.3; h.mr += 6 + L * 1.3; h.hpr += 1.6; h.mpr += 1 + L * .18;
       if (inf) { h.ad *= 1.06; h.ap = Math.round(h.ap * 1.06) + 12; h.ms0 *= 1.03; h.hpr += 1.2; }
     }
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
@@ -1216,7 +1242,9 @@ class Game {
       }
     }
     role = ROLE_OK[role] ? role : 'mage';
-    if (role === 'jungle') ch = PH_CH; else if (ch === PH_CH) role = 'jungle';   // the Phoenix is jungle only, jungle is Phoenix only
+    if (CH[ch].fixedRole) role = CH[ch].fixedRole;
+    else if (role === 'jungle') ch = PH_CH;
+    else if (ch === PH_CH) role = 'jungle';
     const cnt = [0, 0]; for (const h of this.heroes) if (h.p) cnt[h.team]++;
     let team = cnt[0] <= cnt[1] ? 0 : 1;
     if (!this.heroes.some(q => q.bot && !q.rsv)) { for (const q of this.heroes) q.rsv = null; this.resv.clear(); }   // every free slot is held for someone: release the holds rather than refuse a new player
@@ -1226,12 +1254,12 @@ class Game {
     const pool = botsOf(team);
     const h = (role === 'jungle' ? pool.find(q => q.slot === 4) : null) || pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
     if (!h) return null;
-    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
+    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.dash = null; h.sunSeals = null; h.cd.fill(0); h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp;
-    h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
+    h.joinTip = { t: this.t + 2.5, s: 'You play the ' + (ch === 8 ? 'JUNGLE as Nyxarion. Clear camps and ambush lanes' : LANE_TIP[role]) + '. Bots cover the other roles.' };
     return h;
   }
-  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; h.ch = SLOT_ROLE[h.slot] === 'jungle' ? PH_CH : (h.ch === PH_CH ? 3 : h.ch); h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = CH[h.ch].fixedRole || SLOT_ROLE[h.slot]; if (!CH[h.ch].fixedRole) h.ch = h.role === 'jungle' ? PH_CH : (h.ch === PH_CH ? 3 : h.ch); h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
@@ -1414,8 +1442,9 @@ class Game {
   // ---------- spells ----------
   cast(h, i, ax, az, tid) {
     if (h.dead || h.stun > this.t || i < 0 || i >= SPELLS.length || this.phase !== 'play') return;
-    const base = this.base(h); if (i < base || i >= base + 12) return;   // every role only owns its own spell book
+    const base = this.base(h); if (i < base || i >= base + (CH[h.ch].book ? 4 : 12) || !Number.isFinite(ax + az)) return;   // every role only owns its own spell book
     const ab = SPELLS[i];
+    if (i === 77 && (h.root > this.t || h.dash)) return;
     if (ab.k === 'hurr' && h.hur) { if (this.t - h.hur.t0 > .5) this.endHur(h); return; }   // toggle off
     if (ab.k === 'orb' && h.orb) { if (this.t - h.orb.t0 > .4) this.endOrb(h); return; }
     if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
@@ -1437,6 +1466,7 @@ class Game {
     if (fxs.blade) h.blade = this.t + 4;                                                                                                  // Spellweaver Loom: SPELLBLADE
     if (fxs.surge) { h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, 25), this.t + 1.5]; this.emit({ k: 'ifx', f: 'surge', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
     const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: Math.round(dx * 1000) / 1000, dz: Math.round(dz * 1000) / 1000 };   // 3 decimals: r1 rounding bent the drawn beam by up to ~3 degrees
+    if (CH[h.ch].book) return this.personalCast(h, fx, ab, dmg, dl);
     if (ab.forceCrit) dmg *= this.critMul(h);   // Headshot always crits
     const abx = ab.rootS ? Object.assign({}, ab, { root: ab.rootS[0] + ab.rootS[1] * h.lvl + (fxs.warden ? .4 : 0) }) : ab;   // Binding Light: root time scales with level
     switch (ab.k) {
@@ -1531,7 +1561,140 @@ class Game {
   }
   endHur(h) { if (!h.hur) return; const hu = h.hur; h.hur = null; h.cd[hu.i] = this.t + hu.ab.cd * (1 - h.cdr); this.sfx('hurend', h.x, h.z, h.team, { id: h.id }); }
   endOrb(h) { if (!h.orb) return; const u = h.orb.until; h.orb = null; h.gh = false; if (Math.abs(h.inv - u) < .01) h.inv = 0; if (Math.abs(h.noAtk - u) < .01) h.noAtk = 0; h.haste = [0, 0]; this.sfx('orb', h.x, h.z, h.team, { id: h.id, on: 0 }); }
-  base(h) { return h.role === 'mage' && CH[h.ch].n === 'Maykr' ? M2 : ROLE_BASE[h.role || 'mage'] || 0; }
+  personalCast(h, fx, ab, dmg, distance) {
+    const { x, z } = h, { dx, dz, i } = fx, radius = ab.r, ch = h.ch;
+    const range = ab.k === 'circle' ? Math.min(distance, ab.rng) : ab.rng;
+    const X = x + dx * range, Z = z + dz * range;
+    this.emit({ ...fx, ax: r1(X), az: r1(Z), r: radius }, x, z, h.team);
+    const later = (time, fn) => this.q.push({ t: this.t + time, fn: () => {
+      if (h.ch === ch && !h.dead && this.phase === 'play') fn();
+    } });
+    const valid = e => e && !e.kind && !e.dead && e.hp > 0 && e.alive !== false &&
+      !(e.inv > this.t) && !this.wallBlocks(h, e);
+    const nearby = (a, b, r) => this.foes(h.team).filter(e => hyp(e.x-a, e.z-b) <= r && valid(e));
+    const hit = (e, scale = 1, cc) => this.hitEffects(h, e, cc && !(e.ccImm > this.t) ? { ...ab, ...cc } : ab, dmg * scale);
+    // Network endpoints are the authoritative hit geometry, including a dash stopped by terrain.
+    const draw = (a, b, r, time, ex, ez) => this.emit({ k: 'sigil', i, x: r1(a), z: r1(b), r, time, ex, ez }, a, b, h.team);
+    const beamHit = (e, a, b, u, v, w) => {
+      const l = (u-a)**2 + (v-b)**2;
+      const f = clamp(((e.x-a)*(u-a)+(e.z-b)*(v-b))/(l || 1),0,1);
+      return hyp(e.x-a-(u-a)*f, e.z-b-(v-b)*f) <= w;
+    };
+    const cut = (u, v, multiplier, cc) => {
+      draw(x,z,ab.w,.4,u,v);
+      for (const e of nearby(x,z,ab.rng+ab.w)) if (beamHit(e,x,z,u,v,ab.w)) hit(e,multiplier,cc);
+    };
+    switch (i - CH[ch].book) {
+      case 0:
+        if (ch === 7) {
+          const sides = [-1,1].map(s => [x-s*dz*4,z+s*dx*4]);
+          for (const [a,b] of sides) draw(a,b,1.5,.46,X,Z);
+          for (const e of nearby(x,z,ab.rng+radius)) {
+            const n = sides.filter(([a,b]) => beamHit(e,a,b,X,Z,radius*.6)).length;
+            if (n) hit(e,n === 2 ? 1.6 : 1);
+          }
+        } else if (ch === 8) {
+          let healed = false;
+          draw(x,z,radius,.5);
+          for (const e of nearby(x,z,radius)) {
+            const edge = hyp(e.x-x,e.z-z) >= radius/2;
+            hit(e,edge ? 1.5 : 1);
+            if (edge && !healed) { this.heal(h,h.maxhp*.03); healed = true; }
+          }
+        } else { cut(X,Z,1); later(.85,() => cut(X,Z,.7)); }
+        break;
+      case 1:
+        if (ch === 7) {
+          draw(X,Z,radius,1);
+          later(1,() => {
+            draw(X,Z,radius,.3);
+            for (const e of nearby(X,Z,radius)) if (hyp(e.x-X,e.z-Z) >= radius-2.4) hit(e,1,{ root: 1.4 });
+          });
+        } else if (ch === 8) {
+          h.path = []; h.dash = { dx, dz, spd: 55, left: range };
+          later(.24,() => {
+            const u = h.x, v = h.z;
+            draw(x,z,ab.w,.36,u,v);
+            later(.36,() => cut(u,v,1,{ slow: [45,1.6] }));
+          });
+        } else {
+          const value = 70 + dmg + .05*h.maxhp;
+          this.giveShield(h,value,2);
+          const shield = h.sh, initial = Math.min(value,shield[0]);
+          draw(x,z,radius,2);
+          later(2,() => {
+            const spent = clamp(initial-shield[0],0,initial);
+            draw(x,z,radius,.42);
+            for (const e of nearby(x,z,radius)) hit(e,1+.8*spent/dmg);
+          });
+        }
+        break;
+      case 2: {
+        draw(X,Z,radius,.48);
+        const group = nearby(X,Z,radius);
+        if (ch === 7) {
+          group.sort((a,b) => hyp(a.x-X,a.z-Z)-hyp(b.x-X,b.z-Z));
+          const first = group[0];
+          for (const e of group.slice(0,4)) {
+            hit(e);
+            if (e !== first) later(.36,() => {
+              if (valid(first)) { draw(e.x,e.z,.8,.28,first.x,first.z); hit(first,.38); }
+            });
+          }
+        } else for (const e of group) {
+          if (ch === 8) {
+            const a = e.x, b = e.z;
+            draw(a,b,1.6,1.6);
+            later(1.6,() => {
+              if (valid(e)) { draw(a,b,1,.38,e.x,e.z); hit(e,1+Math.min(1.2,hyp(e.x-a,e.z-b)*.15)); }
+            });
+          } else {
+            hit(e);
+            (e.sunSeals ||= new Map()).set(h.id,{ until: this.t+4, dmg });
+          }
+        }
+        break;
+      }
+      case 3: {
+        const marked = new Map();
+        if (ch === 7) {
+          for (let j=0;j<3;j++) {
+            const r = radius-2*j;
+            const pulse = () => {
+              draw(X,Z,r,.62);
+              for (const e of nearby(X,Z,r)) {
+                const n = marked.get(e) || 0;
+                hit(e,(1+.5*n)/3,{ slow: [32,.85] }); marked.set(e,n+1);
+              }
+            };
+            if (j) later(j*.62,pulse); else pulse();
+          }
+        } else if (ch === 8) {
+          draw(X,Z,radius,.4);
+          const reap = n => {
+            const rank = e => (e.cls === 'h' ? 0 : 2) + e.hp/(e.maxhp || e.hp);
+            const e = nearby(X,Z,radius).sort((a,b) => rank(a)-rank(b))[0];
+            if (!e) return;
+            draw(h.x,h.z,2,.38,e.x,e.z); draw(e.x,e.z,3.4,.38);
+            hit(e,2-e.hp/(e.maxhp || e.hp));
+            if ((e.dead || e.hp <= 0) && n < 3) later(.24,() => reap(n+1));
+          };
+          later(.4,() => reap(1));
+        } else {
+          draw(x,z,radius,1.25);
+          for (const e of nearby(x,z,radius)) if (hyp(e.x-x,e.z-z) >= radius*.5) {
+            hit(e,.45,{ root: 1.4 }); marked.set(e,true);
+          }
+          later(1.25,() => {
+            draw(x,z,radius,.52);
+            for (const e of nearby(x,z,radius)) hit(e,1,marked.has(e) ? { stun: 1.15 } : null);
+          });
+        }
+      }
+    }
+  }
+  base(h) { return CH[h.ch].book || this.roleBase(h); }
+  roleBase(h) { return h.role === 'mage' && CH[h.ch].n === 'Maykr' ? M2 : ROLE_BASE[h.role || 'mage'] || 0; }
   m2foes(h, x, z, r) { return this.foes(h.team).filter(e => !e.kind && e.hp > 0 && hyp(e.x - x, e.z - z) <= r + (e.rad || .8)); }
   m2fx(f, x, z, r, d, ab, more) { this.emit(Object.assign({ k: 'm2', f, x: r1(x), z: r1(z), r, d, c: ab.col, n: ab.n }, more), x, z); }
   mk2(h, ab, dmg, dx, dz, ax, az) {
@@ -1983,6 +2146,13 @@ class Game {
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
     this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = h.role === 'jungle' ? this.dealDmg(h, e, dmg * .6, 'p', { aa: 1 }) + (e.hp > 0 && !e.dead ? this.dealDmg(h, e, dmg * .4 + h.ap * .12, 'm', { aa: 1 }) : 0) : this.dealDmg(h, e, dmg, 'p', { aa: 1 }); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+        const seal = h.ch === 9 && e.sunSeals && e.sunSeals.get(h.id);
+        if (seal && seal.until > this.t && !h.dead) {
+          e.sunSeals.delete(h.id);
+          this.heal(h,.04*h.maxhp);
+          this.dealDmg(h,e,seal.dmg,'m');
+          this.emit({ k: 'sigil', i: 82, x: r1(e.x), z: r1(e.z), r: 2.8, time: .42 },e.x,e.z,h.team);
+        }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
@@ -2146,7 +2316,21 @@ class Game {
     const c0 = h.cd[i]; this.cast(h, i, x, z, id | 0); const went = h.cd[i] !== c0; if (went) (h.bUse || (h.bUse = {}))[i] = t; return went;
   }
   // role-specific spell use against the nearest visible enemy champion e (distance d)
+  botPersonal(h, e, d, farm) {
+    if (!e || e.kind || h.dash) return;
+    const base = this.base(h);
+    for (const j of farm ? [0,2] : [3,0,2,1]) {
+      const a = SPELLS[base+j];
+      if (d > (a.rng || a.r) || (base+j === 77 && d < 5)) continue;
+      if (base+j === 79 && e.hp > e.maxhp*.55) continue;
+      if (base+j === 73) {
+        const ratio = (d-4.6)/Math.max(.01,d);
+        if (this.botGo(h,base+j,h.x+(e.x-h.x)*ratio,h.z+(e.z-h.z)*ratio,e.id)) return;
+      } else if (this.botGo(h,base+j,e.x,e.z,e.id)) return;
+    }
+  }
   botCast(h, e, d) {
+    if (CH[h.ch].book) return this.botPersonal(h,e,d,false);
     const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, go = (i, x, z, id) => this.botGo(h, i, x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id), inR = i => d <= (SPELLS[i].rng || 0) - 1, mana = h.mp > h.maxmp * .35;
     if (role === 'late') {          // MARKSMAN: buff the basic attacks, snipe, roll away when caught
       const ar = this.atkRng(h);
@@ -2280,6 +2464,7 @@ class Game {
   botClear(h, tg, d) {   // normal damage spells on monsters / minions; third spells are saved for champions
     if (h.mp < h.maxmp * .3) return;
     const base = this.base(h);
+    if (CH[h.ch].book) return this.botPersonal(h,tg,d,true);
     for (let i = base; i < base + 12; i++) { const a = SPELLS[i]; if (i % 3 !== 2 && ['line', 'circle', 'zap', 'burst', 'lbuf'].includes(a.k) && d <= (a.rng || this.atkRng(h)) && this.botGo(h, i, tg.x, tg.z, tg.id)) return; }
   }
   // way home that avoids standing enemy turrets, visible enemies and enemy waves: jungle when a lane is dangerous, the lane when it is clear
@@ -2353,6 +2538,7 @@ class Game {
   }
   // makes sure every spell in the kit gets used: escapes, saves and heals first, then everything offensive in a fight
   botKit(h) {
+    if (CH[h.ch].book) return;
     if (h.dead || h.chan || h.orb || h.rc > 0) return;
     const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, f = FOUNT[h.team], dist = a => hyp(a.x - h.x, a.z - h.z);
     const foes = this.heroes.filter(e => e.team !== h.team && !e.dead && dist(e) < 44 && this.seen(h.team, e.x, e.z, e)).sort((a, b) => dist(a) - dist(b)), e = foes[0], d = e ? dist(e) : 1e9;
@@ -2388,6 +2574,7 @@ class Game {
   }
   // big spells get first call on mana, before the cheaper ones spend it
   botUlt(h) {
+    if (CH[h.ch].book) return;
     if (h.dead || h.chan || h.orb || h.rc > 0) return;
     const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), foes = this.heroes.filter(e => e.team !== h.team && !e.dead && gap(e, h) < 44 && this.seen(h.team, e.x, e.z, e));
     if (!foes.length) return;
@@ -2798,6 +2985,7 @@ class Game {
   // 4) Dragon / Drovalt when strong enough and uncontested  5) clear jungle camps (own side first)  6) otherwise push the lane with the most advanced allied wave.
   // Returns true when it set the movement / target this tick; false hands control to the normal fight-and-push code (which also casts through botCastJg).
   botCastJg(h, e, d, farm) {
+    if (CH[h.ch].book) return this.botPersonal(h,e,d,farm);
     const t = this.t, hpf = h.hp / h.maxhp, mana = h.mp > h.maxmp * (farm ? .45 : .25), J = JGI, go = (i, x, z, id) => this.botGo(h, i, x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id);
     if (!farm) {
       if (hpf < .28 && d < 32 && go(J.shell, h.x, h.z, 0)) return;
@@ -2922,7 +3110,7 @@ class Game {
       case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, 2-GO, GO-2), clamp(+m.z || 0, 2-GO, GO-2)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
       case 'atk': if (!h.dead) { let tg = m.id ? this.byId(m.id | 0) : null; if (!tg) { let bd = 1e9; const rng = this.atkRng(h) + 2.5; for (const e of this.foes(h.team)) { if (e.kind && !this.targetable(e)) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue; const d = hyp(e.x - h.x, e.z - h.z) - (e.kind ? e.r : 0); const w = d - (e.cls === 'h' ? 3 : 0); if (d < rng && w < bd) { tg = e; bd = w; } } } if (tg && tg.team !== h.team) { h.chase = tg.id; h.dir = null; h.path = []; } } break;
-      case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
+      case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, Number.isFinite(m.x) ? m.x : h.x, Number.isFinite(m.z) ? m.z : h.z, m.id | 0); break;
       case 'rc': if (!h.dead && !h.rc && h.stun <= now) { h.rc = 10; h.path = []; h.chase = 0; h.dir = null; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } break;
       case 'buy': { const it = m.it | 0, d = ITEMS[it]; if (!d || h.dead && false) break; const f = FOUNT[h.team]; if (!(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) { this.to(p, { t: 'ev', k: 'msg', s: 'You can only shop at your base (or while dead).' }); break; }
         if (d[4] === 'potion') { this.buyPotion(h, p, it); break; }
@@ -3405,21 +3593,32 @@ $('bmute').onclick=()=>{muted=!muted;RiftSound.sync();$('bmute').textContent=mut
 $('nm').value=(()=>{try{return localStorage.getItem('riftname')||''}catch(e){return ''}})();
 $('srv').value=qs.get('ws')||(()=>{try{return localStorage.getItem('riftsrv')}catch(e){}})()||((location.protocol==='http:'||location.protocol==='https:')&&location.hostname!=='localhost'&&!location.hostname.endsWith('.github.io')&&!location.hostname.includes('claude')?(location.protocol==='https:'?'wss://':'ws://')+location.host:'');
 $('back').onclick=()=>{if(history.length>1&&document.referrer)history.back();else location.href='index.html'};
-const CHN=[['Pyra','Pyromancer','#ff5a1a'],['Glacia','Cryomancer','#6ad8ff'],['Volt','Stormblade','#ffe14a'],['Terra','Earthshaker','#b8935a'],['Lumi','Lightweaver','#fff2b0'],['Ancient Feather','Phoenix Jungler','#ff7a1a'],['Maykr','Mage II','#b080ff']];
+const CHN=[['Pyra','Pyromancer','#ff5a1a'],['Glacia','Cryomancer','#6ad8ff'],['Volt','Stormblade','#ffe14a'],['Terra','Earthshaker','#b8935a'],['Lumi','Lightweaver','#fff2b0'],['Ancient Feather','Phoenix Jungler','#ff7a1a'],['Maykr','Mage II','#b080ff'],
+  ['Xelqoris','Mid · Mage','#b97aff','mage'],['Nyxarion','Jungle · Assassin','#a855ff','jungle'],['Solvarion','Top · Fighter','#ffbf49','front']];
+// The offline lobby opens before connecting to a match.
+const previews=[[["Twin Facets", "⋈", "#c07aff", "Two rays meet at your aim point. Enemies caught by both take 60% extra damage."], ["Glass Cage", "⬡", "#87ffbb", "After 1 second the rim cuts and roots for 1.4s. The hollow center is safe."], ["Refraction", "✧", "#df98ff", "Scatter light between enemies. Hit up to four targets, then each sends a shard back to the first."], ["Prism Court", "✵", "#96ffcc", "Three closing rings strike at radii 8, 6 and 4. Each hit inside slows and increases the next pulse by 50%."]], [["Moon Reap", "☾", "#b876ff", "Sweep the scythe. The outer half deals 50% extra damage and heals you for 3% max health once."], ["Nightwake", "➶", "#8543ff", "Dash up to 11 units. A delayed blade cuts back along the path, slowing enemies by 45%."], ["Shade Debt", "⧖", "#d5aaff", "Bind enemies to a shadow for 1.6s. Moving away increases the final cut by up to 120%."], ["Last Moon", "☽", "#a74fff", "Reap the weakest champion in the circle, gaining up to double damage from missing health. On kill, the blade jumps to the next victim, up to three cuts."]], [["Sun Scar", "✦", "#ffa029", "Carve a burning seam with your greatsword. It erupts again after 0.85s for 70% damage."], ["Gilt Guard", "◈", "#ffdf71", "Shield for 2 seconds. Your starting position erupts for extra damage equal to 80% of the shield spent."], ["Oathbrand", "✠", "#ff8728", "Brand enemies for 4s. Your first basic hit on each consumes its seal, dealing bonus damage and healing you."], ["Crownfall", "♛", "#ffce57", "Plant a solar crown. The outer band strikes first and roots, then the full circle falls. Enemies hit twice are stunned."]]];
+function pickRole(i){return i===5?'jungle':CHN[i][3]}
+
 try{selCh=Math.max(0,Math.min(CHN.length-1,(+localStorage.getItem('riftch'))||0))}catch(e){}
-CHN.forEach((c,i)=>{const d=document.createElement('div');d.className='champ'+(i===selCh?' sel':'');d.innerHTML=`<div class="orb" style="background:${c[2]};color:${c[2]}"></div><b>${c[0]}</b><i>${c[1]}</i>`;d.onclick=()=>{selCh=i;if(i===5)selRole='jungle';else if(selRole==='jungle')selRole='mage';try{localStorage.setItem('riftrole',selRole)}catch(e){}try{localStorage.setItem('riftch',i)}catch(e){}paintRoles();[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===i));showDesc()};$('champs').appendChild(d)});
+CHN.forEach((c,i)=>{const d=document.createElement('div');d.className='champ'+(i===selCh?' sel':'');d.innerHTML=`<div class="orb" style="background:${c[2]};color:${c[2]}"></div><b>${c[0]}</b><i>${c[1]}</i>`;d.onclick=()=>{selCh=i;if(pickRole(i))selRole=pickRole(i);else if(selRole==='jungle'||selRole==='spec')selRole='mage';try{localStorage.setItem('riftrole',selRole)}catch(e){}try{localStorage.setItem('riftch',i)}catch(e){}paintRoles();[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===i));showDesc()};$('champs').appendChild(d)});
 // ---- role picker (only Support and Mage are playable for now) ----
-const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Attack speed · Crit · Lifesteal · Pierce',1],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Tank · Half AD / half AP · Leap · Pull · Hurricane',1],['jungle','Jungle','🌲','Phoenix only · hybrid AD / AP · objective hunter',1],['spec','Spectator','👁️','Watch a match of 10 bots · blue side · free camera',1]];
+const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Attack speed · Crit · Lifesteal · Pierce',1],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Tank · Half AD / half AP · Leap · Pull · Hurricane',1],['jungle','Jungle','🌲','Phoenix or Nyxarion · objective hunter',1],['spec','Spectator','👁️','Watch a match of 10 bots · blue side · free camera',1]];
 const SUPKIT=[['Healer','#5aff8a',['💚 Mending Light','🌿 Radiant Aura','🌱 Life Spring']],['Shielder','#4aa8ff',['🛡️ Aegis Shield','🔰 Bulwark','🔵 Refuge Dome']],['Enchanter','#c070ff',['🌳 Life Drainer','☠️ Weakening Curse','⏳ Time Warp']],['Warden','#ffd24a',['🔆 Binding Light','🪢 Rescue Pull','🌟 Divine Intervention']]];
 let selRole=(()=>{try{const v=localStorage.getItem('riftrole');return v==='support'||v==='late'||v==='front'||v==='jungle'?v:'mage'}catch(e){return 'mage'}})();
-if(selCh===5)selRole='jungle';else if(selRole==='jungle'){selCh=5;[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===5))}
+if(pickRole(selCh))selRole=pickRole(selCh);else if(selRole==='jungle'){selCh=5;[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===5))}
 function paintRoles(){[...$('roles').children].forEach(d=>d.classList.toggle('sel',d.dataset.id===selRole));const sp=selRole==='spec';$('champs').style.display=sp?'none':'';const cl=document.querySelector('.clab');if(cl)cl.style.display=sp?'none':''}
 ROLES_C.forEach(r=>{const d=document.createElement('div');d.className='role'+(r[4]?'':' off');d.dataset.id=r[0];d.title=r[4]?r[3]:r[1]+' — coming soon';d.innerHTML=`<em>SOON</em><span class="ri">${r[2]}</span><b>${r[1]}</b><i>${r[3]}</i>`;
-  d.onclick=()=>{if(!r[4]){$('mstat').textContent=r[1]+' is not available yet — pick Support or Mage.';return}$('mstat').textContent='';selRole=r[0];if(r[0]==='jungle')selCh=5;else if(selCh===5)selCh=0;try{localStorage.setItem('riftch',selCh)}catch(e){}[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===selCh));try{localStorage.setItem('riftrole',selRole)}catch(e){}paintRoles();showDesc()};$('roles').appendChild(d)});
+  d.onclick=()=>{if(!r[4]){$('mstat').textContent=r[1]+' is not available yet — pick Support or Mage.';return}$('mstat').textContent='';selRole=r[0];if(selRole!=='spec'&&selRole!==pickRole(selCh)){if(selRole==='jungle')selCh=5;else if(pickRole(selCh))selCh=0}try{localStorage.setItem('riftch',selCh)}catch(e){}[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===selCh));try{localStorage.setItem('riftrole',selRole)}catch(e){}paintRoles();showDesc()};$('roles').appendChild(d)});
 function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> · ${c.role} · ${c.rng>6?'Ranged':'Melee'} · HP ${c.hp} · AD ${c.ad}<br>`:'');
   if(selRole==='spec'){$('cdesc').innerHTML='<b>👁️ Spectator</b><br><span style="opacity:.9">You have no champion and cannot cast. All 10 players are bots. You are on the <b style="color:#6ab4ff">blue (allied)</b> side and see the whole map with no fog of war. Drag the screen or use WASD to move the camera, ◀ ▶ to follow a player.</span>';return}
+  if(CHN[selCh][3]){
+    const [name,title,color]=CHN[selCh];
+    $('cdesc').innerHTML='<b style="color:'+color+'">'+name+'</b> · '+title+' · Ultimate at level 6<br>'+
+      previews[selCh-7].map(([n,ic,c,d],j)=>'<details class="tech"><summary style="color:'+c+'">'+(j===3?'ULT':j+1)+' '+ic+' '+n+'</summary>'+d+'</details>').join('');
+    return;
+  }
   if(selRole==='jungle'){const sp=DEF&&DEF.sp&&DEF.sp.length>=60?DEF.sp.slice(48):null,K=[['Burst','#ff7a1a','Fire Dance · Splash · Song'],['Blessings','#ffd24a','Flock · Shield · Shell'],['Fire','#ff4a3a','Fire Set · Laser · Phoenix Call'],['Vision','#c8a0ff','Clone · Magma · Souls']];
-    $('cdesc').innerHTML=head+'<span><b>Jungle — Ancient Feather (Phoenix)</b>. Only the Phoenix can play Jungle. Hybrid: every spell is half physical / half magic. 3 buttons + a ⇄ switch = 4 sets.</span><br>'+
+    $('cdesc').innerHTML=head+'<span><b>Jungle — Ancient Feather (Phoenix)</b>. Hybrid: every spell is half physical / half magic. 3 buttons + a ⇄ switch = 4 sets.</span><br>'+
       K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
       '<br><span style="color:#ffb070">🔥 Ancient Flame (passive)</span><span style="opacity:.85"> +18% max HP, bonus armor / MR, innate AP. <b>+160% damage and 25% lifesteal vs jungle monsters, +50% damage to the Dragon and Drovalt</b> (every other role deals 28% less). At <b>level 10</b> you ignite into <b>Inferno Form</b>: new fiery body, more HP / damage / speed.</span>';return}
   if(selRole==='front'){const sp=DEF&&DEF.sp&&DEF.sp.length>=48?DEF.sp.slice(36):null,K=[['Cataclysm','#ff8a3a','Leap · Gravity · Hurricane'],['Storm','#4ab0ff','Shield · Shock · Orb'],['Bastion','#ffd24a','Roar · Iron Will · Colossus'],['Warbringer','#ff4a4a','Hook · Wave · Slam']];
@@ -3435,7 +3634,7 @@ function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> 
       SUPKIT.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> · ${k[2].map((n,q)=>sp?`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${n}</span>`:n).join(' · ')}</span>`).join('')+
       '<br><span style="color:#d8b0ff">🔗 Soul Link (passive)</span><span style="opacity:.85">Your basic attacks mark an enemy for 3s. Any ally who hits it heals 5 + 2/level + 10% AP.</span><br><span style="opacity:.8">Shop: new Support items add Heal Power, Shield Power, Soul Link and spell upgrades.</span>';return}
   const sp=DEF?DEF.sp.slice(0,12).map(x=>`<span title="${x.d}">${x.ic} ${x.n}</span>`).join(' · '):'';
-  $('cdesc').innerHTML=head+'<span>Every champion shares the same 12 magic spells (switch pages in battle).</span><br>'+sp+'<br><span style="opacity:.8">Mix spells with items for combos: Ignite + Combo Lens, Chill + Prism Beam, Trap + Meteor, Tornado + Black Hole…</span>'}
+  $('cdesc').innerHTML=head+'<span>This mage uses 12 magic spells (switch pages in battle).</span><br>'+sp+'<br><span style="opacity:.8">Mix spells with items for combos: Ignite + Combo Lens, Chill + Prism Beam, Trap + Meteor, Tornado + Black Hole…</span>'}
 paintRoles();
 showDesc();
 // ---------- offline: the real server runs in a background thread on this device ----------
@@ -3491,7 +3690,7 @@ function onNet(m){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;CAMSGN=m.team===1?-1:1;myCh=m.ch;myRole=m.rl||'mage';SPEC=!!m.spec;document.body.classList.toggle('spec',SPEC);SB=({support:12,late:24,front:36,jungle:48})[myRole]||0;if(myRole==='mage'&&DEF&&DEF.ch[myCh]&&DEF.ch[myCh].n==='Maykr')SB=DEF.m2;MAP=m.map;window.__TD=m.td||[];RiftVisuals.reset();buildWorld(m.blds);RiftVisuals.mount();SET.applyQuality();startGame();resumed=true;break;
+    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;CAMSGN=m.team===1?-1:1;myCh=m.ch;myRole=m.rl||'mage';SPEC=!!m.spec;document.body.classList.toggle('spec',SPEC);SB=DEF.ch[myCh]?.book||({support:12,late:24,front:36,jungle:48})[myRole]||0;if(myRole==='mage'&&DEF&&DEF.ch[myCh]&&DEF.ch[myCh].n==='Maykr')SB=DEF.m2;MAP=m.map;window.__TD=m.td||[];RiftVisuals.reset();buildWorld(m.blds);RiftVisuals.mount();SET.applyQuality();startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)onFinal(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -3871,6 +4070,9 @@ function onEv(e){
       else if(a==='end'){const win=e.w===myTeam;announce(win?'VICTORY':'DEFEAT','',win?'blue':'red',win?'Victory':'Defeat',1)}
       break}
     case 'kill':{
+      // Kill events retain the authoritative position even after the victim
+      // leaves the enemy visibility list. Never use a respawned model's position.
+      RiftBlood.place(e.x,e.z,e.v,true,e.kid);
       const mine=e.kt===myTeam,vname=e.vn,kname=e.kn;
       const f=document.createElement('div');f.style.borderColor=mine?'#4a9cff':'#ff5a4a';f.innerHTML=`<b style="color:${e.kt?'#ff8a7a':'#8ac4ff'}">${esc(kname)}</b> ⚔ <span style="color:${e.vt?'#ff8a7a':'#8ac4ff'}">${esc(vname)}</span>`;$('kf').appendChild(f);setTimeout(()=>f.remove(),6000);if($('kf').children.length>6)$('kf').firstChild.remove();
       if(e.first)announce('First Blood',esc(kname)+' drew first blood','red','First blood',1);
@@ -3888,7 +4090,13 @@ function onEv(e){
       puff(b.x,2,b.z,0xffa040,50,14,1.1,.6);puff(b.x,3,b.z,0x888888,30,7,1.4,.8);ringFx(b.x,b.z,14,0xffc060,.9);shake(1.3);tone(80,.9,'sawtooth',.14,30);
       const nm=e.kind==='t'?'Turret':e.kind==='i'?'Inhibitor':'Nexus';
       announce(mine?'Your '+nm+' has been destroyed':'Enemy '+nm+' destroyed','',mine?'red':'blue',e.kind==='i'?(mine?'Your inhibitor has been destroyed':'Enemy inhibitor destroyed'):mine?'Your turret has been destroyed':'Enemy turret destroyed');break}
-    case 'dm':{const col=e.ty===1?'#b58aff':e.ty===2?'#fff':'#ffd8a8',en=findPos(e.id);
+    case 'dm':{
+      const hurt=ent.h[e.id];
+      if(hurt&&!hurt.dead&&!hurt.hidden&&e.v>0){
+        RiftBlood.place(e.x,e.z,e.id,false,e.by);
+        hurt.hitReq=Math.max(hurt.hitReq||0,Math.min(1,.42+4*e.v/(hurt.mhp||1200)));
+      }
+      const col=e.ty===1?'#b58aff':e.ty===2?'#fff':'#ffd8a8',en=findPos(e.id);
       if(e.id===myId){$('dmgv').style.boxShadow='inset 0 0 90px 30px rgba(255,0,0,.35)';setTimeout(()=>$('dmgv').style.boxShadow='inset 0 0 90px 30px rgba(255,0,0,0)',160);sfxHit()}
       if(e.by===myId||e.id===myId)floatTxt(e.x,e.z,e.v,e.id===myId?'#ff7a7a':col,e.by===myId?20:16);break}
     case 'hl':floatTxt(e.x,e.z,'+'+e.v,'#6aff8a',16);puff(e.x,1,e.z,0x6aff8a,6,2,.8,.2);break;
@@ -3898,7 +4106,10 @@ function onEv(e){
     case 'rcs':{const en=ent.h[e.id];if(en)en.rcFx=1;break}
     case 'resp':ringFx(e.x,e.z,5,TEAMC[myTeam],.8);pillar(e.x,e.z,0xffffff,25,1,.7);break;
     case 'buff':{const BN={blue:['Crest of Insight','#6ac8ff'],red:['Crest of Cinders','#ff7a5a'],swift:['Wisp Swiftness (30s)','#6affd0'],vigor:['Golem Vigor (30s)','#ffc060']},bn=BN[e.b]||BN.red;floatTxt(e.x||0,e.z||0,bn[0],bn[1],16);if(e.b==='swift'||e.b==='vigor'){const q=ent.h[e.id];if(q){ringFx(q.x,q.z,5,e.b==='swift'?0x6affd0:0xffc060,.8);pillar(q.x,q.z,e.b==='swift'?0x6affd0:0xffc060,14,.8,.6)}}break}
-    case 'cast':RiftSound.cast(e);RiftMagic.cast(e);castFx(e);break;case 'm2':RiftSound.event(e);m2Fx(e);break;
+    case 'sigil':RiftMagic.sigil(e);break;
+    case 'cast':RiftSound.cast(e);RiftMagic.cast(e);
+      if(DEF.ch[e.c]?.book){const hero=ent.h[e.id];if(hero)hero.castReq=e.i}
+      else castFx(e);break;case 'm2':RiftSound.event(e);m2Fx(e);break;
     case 'ph':{const sp=DEF.sp.findIndex(s=>s.col===e.c);BL.hit(sp,e.c,e.x,e.z);RiftSound.impact(e,sp);break}
     case 'at':case 'tat':RiftAttacks.launch(e);break;
     case 'ifx':{const T=IFX[e.f];if(!T)break;floatTxt(e.x,e.z,T[0],T[1],15,4.2);puff(e.x,1.4,e.z,T[2],e.f==='burn'?14:10,3,.7,.22,e.f==='burn'?2:1);ringFx(e.x,e.z,e.f==='ward'?3:2,T[2],.5);if(e.f==='ward'||e.f==='exec')shake(.2);tone(e.f==='exec'?120:700,.15,'triangle',.05,e.f==='exec'?60:1000);break}
@@ -4091,7 +4302,9 @@ function onSnap(m){
   const s=Math.max(0,Math.floor(m.ph==='lobby'?-m.pre:m.T)),mn=Math.floor(Math.abs(s)/60),sc=Math.abs(s)%60;$('tm').textContent=(m.ph==='lobby'?'Starts in ':'')+(m.ph==='lobby'?Math.ceil(m.pre)+'s':mn+':'+String(sc).padStart(2,'0'));
   // heroes
   const seen={h:new Set(),m:new Set(),j:new Set(),p:new Set()};
-  for(const h of m.h){const[id,team,ch,x,z,hp,mhp,lv,fl,f,mp,mmp,shv]=h;const e=getEnt('h',id,()=>{const g=mkHero(ch,team);mkBar(g,6.8,team===myTeam?0x3aff6a:0xff3a3a,3);return g});seen.h.add(id);
+  for(const h of m.h){const[id,team,ch,x,z,hp,mhp,lv,fl,f,mp,mmp,shv]=h;
+    if(ent.h[id]&&ent.h[id].ch!==ch){entG.remove(ent.h[id].g);delete ent.h[id]}
+    const e=getEnt('h',id,()=>{const g=mkHero(ch,team);mkBar(g,6.8,team===myTeam?0x3aff6a:0xff3a3a,3);return g});seen.h.add(id);
     e.tx=x;e.tz=z;e.tf=f;e.team=team;e.ch=ch;e.hp=hp;e.mhp=mhp;e.lv=lv;e.fl=fl;e.id=id;e.dead=fl&1;if(e.x===null){e.x=x;e.z=z;e.f=f}if(e.dead||Math.hypot(e.x-x,e.z-z)>14){e.x=x;e.z=z}
     e.g.visible=!e.dead;e.sh=shv|0;setBarSh(e.g,hp,mhp,e.sh);e.mp=mp;e.mmp=mmp}
   for(const k in ent.h)if(!seen.h.has(+k)){const e=ent.h[k];e.g.visible=false;e.hidden=1}else ent.h[k].hidden=0;
@@ -4120,20 +4333,27 @@ const NPG=4,SKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 function sdef(i){return DEF.sp[i]}
 function roleSets(){return DEF&&SB===DEF.m2&&SB?DEF.msets:myRole==='late'?DEF.lsets:myRole==='front'?DEF.fsets:myRole==='jungle'?DEF.jsets:DEF.sets}
 function setCol(j){const S=DEF&&roleSets();return S&&S[j]?S[j].col:'#b8923a'}
+function personal(){return !!DEF?.ch[myCh]?.book&&!SPEC}
+function skinTech(d,s,i){
+  const c='#'+s.col.toString(16).padStart(6,'0');
+  d.style.setProperty('--ac',c);d.style.borderColor=c;
+  d.classList.add('personal');d.classList.toggle('ultimate',i===3);
+}
 function buildHUD(){
+  page=0;aim=null;
   const sk=$('skills');sk.innerHTML='';skEls=[];
-  for(let i=0;i<12;i++){const s=sdef(SB+i),d=document.createElement('div');d.className='sk';d.innerHTML=`<span class="k">${SKEYS[i]}</span><span class="ic">${s.ic}</span><span class="mc">${s.mp}</span><div class="cdv"></div><div class="cdt"></div><div class="lk"></div>`;d.title=s.n+' — '+s.d;if(SB){d.style.setProperty('--ac',setCol(i/3|0));d.style.borderColor=setCol(i/3|0);if(i%3===0&&i)d.style.marginLeft='12px'}
+  for(let i=0;i<(personal()?4:12);i++){const s=sdef(SB+i),d=document.createElement('div');d.className='sk';d.innerHTML=`<span class="k">${SKEYS[i]}</span><span class="ic">${s.ic}</span><span class="mc">${s.mp}</span><div class="cdv"></div><div class="cdt"></div><div class="lk"></div>`;d.title=s.n+' — '+s.d;if(personal())skinTech(d,s,i);else if(SB){d.style.setProperty('--ac',setCol(i/3|0));d.style.borderColor=setCol(i/3|0);if(i%3===0&&i)d.style.marginLeft='12px'}
     d.addEventListener('mousedown',ev=>{ev.preventDefault();startAim(SB+i,'mouse');if(aim)aim.btn=1});sk.appendChild(d);skEls.push(d)}
-  const fan=$('fan');fan.innerHTML='';fanEls=[];const R=104;const pos=[[-R,-6],[-R*.74,-R*.74-10],[-14,-R-18]];
+  const fan=$('fan');fan.innerHTML='';fanEls=[];const R=104;const pos=[[-R,-6],[-R*.74,-R*.74-10],[-14,-R-18]];if(personal())pos.push([-14,-R-96]);
   const atk=document.createElement('div');atk.className='fb';atk.id='fAtk';atk.innerHTML='<div class="k">⚔️<small>ATTACK</small></div>';fan.appendChild(atk);
   pos.forEach((p,k)=>{const d=document.createElement('div');d.className='fb';d.style.cssText=`width:70px;height:70px;right:${-p[0]+11}px;bottom:${-p[1]+11}px`;d.innerHTML='<div class="k"></div><div class="cdv"></div><div class="cdt"></div><div class="lk"></div>';fan.appendChild(d);fanEls.push(d);bindFan(d,k)});
-  const sw=document.createElement('div');sw.className='fb';sw.id='sw';sw.style.cssText=`width:54px;height:54px;border-radius:14px;right:${14+14-3}px;bottom:${R+18+11+70+8}px`;sw.innerHTML='<div class="k">⇄<small id="pgi">1/4</small></div>';fan.appendChild(sw);
-  sw.addEventListener('touchstart',e=>{e.preventDefault();page=(page+1)%NPG;refreshFan();tone(600,.08);if(SB&&roleSets())hint(roleSets()[page].n+' set')},{passive:false});
+  if(!personal()){const sw=document.createElement('div');sw.className='fb';sw.id='sw';sw.style.cssText=`width:54px;height:54px;border-radius:14px;right:${14+14-3}px;bottom:${R+18+11+70+8}px`;sw.innerHTML='<div class="k">⇄<small id="pgi">1/4</small></div>';fan.appendChild(sw);
+  sw.addEventListener('touchstart',e=>{e.preventDefault();page=(page+1)%NPG;refreshFan();tone(600,.08);if(SB&&roleSets())hint(roleSets()[page].n+' set')},{passive:false});}
   const rc=document.createElement('div');if(MOB)setTimeout(()=>rc.style.display='none',0);rc.className='fb small';rc.style.cssText=`width:50px;height:50px;right:${R+80}px;bottom:${96+8}px`;rc.innerHTML='<div class="k">🏠<small>RECALL</small></div>';fan.appendChild(rc);rc.addEventListener('touchstart',e=>{e.preventDefault();send({t:'rc'})},{passive:false});
   bindAtk(atk);refreshFan();
   $('brc').onclick=()=>send({t:'rc'});
 }
-function refreshFan(){fanEls.forEach((d,k)=>{const i=SB+page*3+k;d.dataset.i=i;const s=sdef(i);d.querySelector('.k').innerHTML=s.ic+'<small>'+s.n+'</small>';if(SB){d.style.setProperty('--ac',setCol(page));d.style.borderColor=setCol(page)}});const p=$('pgi');if(p)p.textContent=SB&&roleSets()?roleSets()[page].n.slice(0,5):(page+1)+'/'+NPG}
+function refreshFan(){fanEls.forEach((d,k)=>{const i=SB+page*3+k;d.dataset.i=i;const s=sdef(i);d.querySelector('.k').innerHTML=s.ic+'<small>'+s.n+'</small>';if(personal())skinTech(d,s,k);else if(SB){d.style.setProperty('--ac',setCol(page));d.style.borderColor=setCol(page)}});const p=$('pgi');if(p)p.textContent=SB&&roleSets()?roleSets()[page].n.slice(0,5):(page+1)+'/'+NPG}
 function bindFan(d,k){d.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];startAim(SB+page*3+k,'touch',t.identifier,t.clientX,t.clientY)},{passive:false})}
 function updPortraits(){
   const al=[];for(const id in ent.h){const e=ent.h[id];if(SPEC||e.team===myTeam)al.push([+id,e])}al.sort((a,b)=>(a[1].team-b[1].team)||(a[0]-b[0]));const P=$('port');
@@ -4143,7 +4363,7 @@ function updPortraits(){
 function guardHTML(el){if(!el||el.__gh)return;el.__gh=1;const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(el,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.__lh===v)return;this.__lh=v;d.set.call(this,v)}})}
 function updateHUD(){
   if(!me||!DEF)return;if(SPEC){updSpec();return}guardHTML($('stt'));guardHTML($('buffs'));
-  const c=DEF.ch[myCh];$('pch').style.background='radial-gradient(#fff8,'+'#'+c.col.toString(16).padStart(6,'0')+')';$('plv').textContent=me.l;$('hnm').textContent=(nameLookup(myId)||'You')+' · '+c.n+(SB?' · '+(myRole==='late'?'Late Bloom':myRole==='front'?'Front':myRole==='jungle'?'Jungle':myRole==='mage'?'Mage II':'Support'):'');
+  const c=DEF.ch[myCh];$('pch').style.background='radial-gradient(#fff8,'+'#'+c.col.toString(16).padStart(6,'0')+')';$('plv').textContent=me.l;$('hnm').textContent=(nameLookup(myId)||'You')+' · '+c.n+(personal()?' · '+CHN[myCh][1]:SB?' · '+(myRole==='late'?'Late Bloom':myRole==='front'?'Front':myRole==='jungle'?'Jungle':myRole==='mage'?'Mage II':'Support'):'');
   const hb=$('hpb'),shv=me.sh|0,tot=Math.max(me.mhp,me.hp+shv)||1;hb.firstChild.style.width=(me.hp/tot*100)+'%';let sb=hb.querySelector('i.shb');if(!sb){sb=document.createElement('i');sb.className='shb';sb.style.background='linear-gradient(#bfe8ff,#3a8cff)';hb.insertBefore(sb,hb.lastChild)}sb.style.left=(me.hp/tot*100)+'%';sb.style.width=(shv/tot*100)+'%';hb.lastChild.textContent=me.hp+(shv?' +'+shv:'')+' / '+me.mhp;
   $('mpb').firstChild.style.width=(me.mp/me.mmp*100)+'%';$('xpb').firstChild.style.width=(me.xp/me.xn*100)+'%';
   $('stt').innerHTML=`<span title="Ability power">🔮${me.ap}</span><span title="Armor">🛡${me.ar}</span><span title="Magic resist">🧿${me.mr}</span><span title="Move speed">👟${me.ms.toFixed(1)}</span>`+(me.cdr?`<span>⏱${me.cdr}%</span>`:'')+(me.hw?`<span title="Heal power">💗${me.hw}%</span>`:'')+(me.sw?`<span title="Shield power">🔰${me.sw}%</span>`:'')+(myRole==='late'?`<span title="Attack speed bonus">⚡${me.as}%</span><span title="Crit chance">🎯${me.cr}%</span>`+(me.ls?`<span title="Lifesteal">🩸${me.ls}%</span>`:''):'');
@@ -4154,7 +4374,7 @@ function updateHUD(){
   $('buffs').innerHTML=me.bf.map(b=>`<b style="color:${b[0]==='blue'?'#6ac8ff':b[0]==='red'?'#ff8a6a':b[0]==='swift'?'#6affd0':b[0]==='vigor'?'#ffc060':'#d0a0ff'}">${b[0]==='dv'?'Drovalt +100 dmg':b[0]==='blue'?'Blue':b[0]==='swift'?'Swift +25% speed':b[0]==='vigor'?'Vigor regen':'Red'} ${b[1]}s</b>`).join('')+(me.dr?`<b style="color:#ffb070">🐉 ×${me.dr}</b>`:'')+(me.pot?'<b style="color:#8f8">Potion</b>':'')+(me.pt&&me.pt[2]!==0?'<b style="color:'+(me.pt[2]===1&&me.pt[1]<60?'#ffd27a':'#8fe89c')+'">'+DEF.items[me.pt[0]][1]+' '+DEF.items[me.pt[0]][0].split(':')[0]+' '+(me.pt[2]===1?fmtT(me.pt[1]):'starts on respawn')+'</b>':'')+(myRole==='front'?'<b style="color:#ff9a4a" title="Unbreakable: +25% max HP, bonus armor / magic resist and regeneration. Every spell hit on an enemy champion stacks Grit (max 5, 6s): -4% damage taken per stack.">🛡 Unbreakable'+(me.gr?' · Grit x'+me.gr+' (-'+me.gr*4+'%)':'')+'</b>':'')+(myRole==='late'?'<b style="color:#ffb070" title="Late Bloom: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Weak early, a monster late.">🌸 Late Bloom +'+(3*me.l+(me.l>10?5*(me.l-10):0))+' AD</b>':'')+(myRole==='support'?'<b style="color:#d8b0ff" title="Soul Link: your basic attacks mark an enemy for 3s. Allies who hit it heal 5 + 2/level + 10% AP.">🔗 Soul Link</b>':'');
   {let cb=$('chb');if(!cb){cb=document.createElement('div');cb.id='chb';cb.innerHTML='<div id="chn"></div><div class="bar"><i id="chi" style="width:0"></i></div>';$('hud').appendChild(cb)}
    if(me.cn&&sdef(me.cn[0])){cb.style.display='block';$('chn').textContent=sdef(me.cn[0]).n+'…';$('chi').style.width=Math.min(100,(1-me.cn[1]/Math.max(.1,me.cn[2]))*100)+'%'}else cb.style.display='none'}
-  for(let i=0;i<12;i++)updCd(skEls[i],SB+i);fanEls.forEach(d=>updCd(d,+d.dataset.i));updPortraits();
+  for(let i=0;i<skEls.length;i++)updCd(skEls[i],SB+i);fanEls.forEach(d=>updCd(d,+d.dataset.i));updPortraits();
   const dead=me.rt>0;$('dead').style.display=dead?'flex':'none';if(dead)$('dt').textContent='Respawn in '+Math.ceil(me.rt)+'s';
   $('rcb').style.display=me.rc>0?'block':'none';if(me.rc>0)$('rci').style.width=((10-me.rc)/10*100)+'%';
   $('bshop').classList.toggle('glow',me.g>=900&&(dead||hyp(me.x-MAP.fount[myTeam][0],me.z-MAP.fount[myTeam][1])<MAP.fr+10));
@@ -4177,7 +4397,7 @@ function mkAimMeshes(){
 function myPos(){const e=ent.h[myId];return e&&e.x!==null?[e.x,e.z]:[me?me.x:0,me?me.z:0]}
 function mouseWorld(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);rayc.setFromCamera(ndc,cam);const p=new THREE.Vector3();let h=0,r=null;for(let k=0;k<4;k++){gplane.constant=-h;if(!rayc.ray.intersectPlane(gplane,p)){r=null;break}r=[p.x,p.z];h=window.HF?HF(p.x,p.z):0}gplane.constant=0;return r}
 let mouseXY=[innerWidth/2,innerHeight/2];
-function startAim(i,src,tid,cx,cy){if(SPEC)return;
+function startAim(i,src,tid,cx,cy){if(SPEC||i<SB||i>=SB+(personal()?4:12))return;
   if(!me||me.rt>0)return;const s=sdef(i);
   if(me.l<s.lv){hint(s.n+' unlocks at level '+s.lv);return}
   if(s.k==='drain'&&me.cn&&me.cn[0]===i){ac();aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:Object.assign({},s,{k:'atarget',rng:s.lnk||18})};return}   // Life Drainer, pressed again while channeling: aim at an ally
@@ -4191,7 +4411,7 @@ function startAim(i,src,tid,cx,cy){if(SPEC)return;
 function aimTarget(){
   if(!aim)return null;const[px,pz]=myPos(),s=aim.def;let dx,dz,mag=1;
   if(aim.src==='mouse'){const w=mouseWorld(mouseXY[0],mouseXY[1]);if(!w)return null;dx=w[0]-px;dz=w[1]-pz;const L=hyp(dx,dz)||1;mag=L;dx/=L;dz/=L}
-  else{const ax=aim.cx-aim.sx,ay=aim.cy-aim.sy,L=hyp(ax,ay);if(L<14){aim.auto=1;const t=autoTarget(s);if(t){dx=t[0]-px;dz=t[1]-pz;const LL=hyp(dx,dz)||1;mag=LL;dx/=LL;dz/=LL}else{const e=ent.h[myId];dx=Math.cos(e?e.f:0);dz=Math.sin(e?e.f:0);mag=(s.rng||s.dist||8)*.6}}else{aim.auto=0;dx=ax/L*CAMSGN;dz=ay/L*CAMSGN;mag=Math.min(1,L/90)*(s.rng||s.dist||8)}}
+  else{const ax=aim.cx-aim.sx,ay=aim.cy-aim.sy,L=hyp(ax,ay);if(L<14){aim.auto=1;const t=autoTarget(s);if(t){dx=t[0]-px;dz=t[1]-pz;const LL=hyp(dx,dz)||1;mag=LL;dx/=LL;dz/=LL;if(aim.i===73)mag=LL>4.8?LL-4.8:LL+4.8}else{const e=ent.h[myId];dx=Math.cos(e?e.f:0);dz=Math.sin(e?e.f:0);mag=(s.rng||s.dist||8)*.6}}else{aim.auto=0;dx=ax/L*CAMSGN;dz=ay/L*CAMSGN;mag=Math.min(1,L/90)*(s.rng||s.dist||8)}}
   const rg=s.rng||s.dist||s.r||8;mag=Math.min(mag,rg);
   return{dx,dz,px,pz,x:px+dx*mag,z:pz+dz*mag,mag}
 }
@@ -5528,7 +5748,7 @@ function entLift(){if(typeof T2==='undefined'||!T2.ok)return;perfAdapt();
   const nowL=performance.now(),dtL=Math.min(.1,Math.max(.001,(nowL-(T2.lt||nowL))/1000));T2.lt=nowL;const kg=1-Math.exp(-14*dtL);   // frame-rate independent smoothing of the ground height under every unit
   if(window.__LW){const fr=(T2.lfr=(T2.lfr||0)+1);for(const w of window.__LW){const u=w.userData;if(!u.o)continue;/* hook new effects on their first frames (children are often added right after the effect), then only re-check every 16th frame instead of walking every tree every frame */if(u.hk===undefined||u.hk<3){u.hk=(u.hk||0)+1;lfHook(w)}else if(((fr+u.sid)&15)===0)lfHook(w);w.position.y=0;w.traverseVisible(drapeFx)}if(window.__PHG)window.__PHG.traverseVisible(drapeFx)}for(const k of['h','m','j','p']){const o=ent[k];if(!o)continue;for(const id in o){const e=o[id];if(e&&e.g&&typeof e.x==='number'&&typeof e.z==='number'){const gt=GY(e.x,e.z);e.gy=(k==='p'||e.gy===undefined||Math.abs(gt-e.gy)>7)?gt:e.gy+(gt-e.gy)*kg;e.g.position.y+=e.gy}}}
   const cy=Math.max(HF(camX,camZ)*.8,-.5);T2.camY=(T2.camY===undefined?cy:T2.camY+(cy-T2.camY)*(1-Math.exp(-3.2*dtL)));cam.position.y+=T2.camY;cam.lookAt(cam.position.x,T2.camY,cam.position.z-23*CAMSGN);if(window.__camHook)window.__camHook(cam);if(window.__dbgcam)window.__dbgcam(cam)}
-function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h[id];if(e.x===null||e.hidden)continue;const H=e.g.userData.hr;if(!H)continue;
+function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h[id];if(e.x===null||e.hidden){e.hitReq=0;e.basicReq=false;e.castReq=undefined;continue}const H=e.g.userData.hr;if(!H)continue;
   const rc=!!(e.fl&2)&&!e.dead;
   if(rc&&!H.rc){H.rc=1;H.rcT=0;H.rcX=e.x;H.rcZ=e.z;H.castT=0;RCFX.fire({bt:9})}
   if(rc)H.rcT+=dt;
@@ -5703,6 +5923,23 @@ const __bw4=buildWorld;buildWorld=function(b){__bw4(b);try{landscape()}catch(e){
 let aimOut=null;
 function aimHot(t){const s=aim.def,[px,pz]=myPos(),list=[];
   for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.x===null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;list.push([e,k==='j'?(MSZ[e.type]||1)+.6:.9])}
+  if(personal()){
+    function intersects(e,x,z,X,Z,w){
+      const a=X-x,b=Z-z,q=clamp(((e.x-x)*a+(e.z-z)*b)/(a*a+b*b||1),0,1);
+      return hyp(e.x-x-q*a,e.z-z-q*b)<=w;
+    }
+    for(const [e] of list){
+      if(aim.i===72){
+        for(const d of [-4,4])if(intersects(e,px-d*t.dz,pz+d*t.dx,t.x,t.z,1.5))return true;
+      }else if(s.k==='line'){
+        if(intersects(e,px,pz,px+t.dx*s.rng,pz+t.dz*s.rng,s.w))return true;
+      }else{
+        const r=hyp(e.x-t.x,e.z-t.z);
+        if(r<=s.r&&(aim.i!==73||r>=3.6))return true;
+      }
+    }
+    return false;
+  }
   if(s.k==='target')return !!pickEnemyHero(t.x,t.z,s.rng);
   if(s.k==='line'||s.k==='dash'){const L=s.rng||s.dist||8,w=(s.w||1)*(s.n3>1?2.4:1)+.5;for(const[e,r]of list){const rx=e.x-px,rz=e.z-pz,al=rx*t.dx+rz*t.dz;if(al<-r||al>L+r)continue;if(Math.abs(rx*t.dz-rz*t.dx)<w+r)return true}return false}
   if(s.k==='circle'||s.k==='trap'||s.k==='bh'||s.k==='hail'||s.k==='vortex'||s.k==='zap'){for(const[e,r]of list)if(hyp(e.x-t.x,e.z-t.z)<s.r+r)return true;return false}
@@ -10228,8 +10465,20 @@ updAim=function(){pi=0;
     if(aim){const t=aimTarget();if(t){const s=aim.def,hot=aimHot(t),col=hot?0xff3a3a:(s.col||0xffffff);
       if(R>0)draw(circ(px,pz,R),.2,0xffffff,.3);
       const k=s.k,rng=s.rng||s.dist||8;
-      if(s.jg){phAim(t,s,s.col||0xffffff)}
-      else if(k==='line'){const w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
+      if(aim.i===72){
+        draw(circ(px,pz,s.rng),.26,0xffffff,.6);
+        for(const d of [-4,4]){
+          const x=px-t.dz*d,z=pz+t.dx*d,L=hyp(t.x-x,t.z-z)||1;
+          draw(rect(x,z,(t.x-x)/L,(t.z-z)/L,L,3),.26,col,.78);
+        }
+        draw(circ(t.x,t.z,1.5),.4,col);
+      }else if(aim.i===73||aim.i===75){
+        draw(circ(px,pz,s.rng),.26,0xffffff,.6);
+        draw(circ(t.x,t.z,s.r),.4,col);
+        draw(circ(t.x,t.z,aim.i===73?3.6:6),.28,col,.85);
+        if(aim.i===75)draw(circ(t.x,t.z,4),.24,col,.7);
+      }else if(s.jg){phAim(t,s,s.col||0xffffff)}
+      else if(k==='line'){const w=personal()?s.w*2:Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
         if(s.sr){const ex=t.px+t.dx*s.rng,ez=t.pz+t.dz*s.rng;draw(circ(ex,ez,s.sr),.28,col,.6)}}
       else if(k==='circle'||k==='trap'||k==='bh'||k==='hail'||k==='vortex'||k==='zap'||k==='aura'||k==='bulwark'||k==='warp'||k==='spring'||k==='dome'){const rr=k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,rr),.5,col);draw(circ(t.x,t.z,rr*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
       else if(k==='self'){draw(circ(t.px,t.pz,s.r),.5,col)}
@@ -11482,12 +11731,12 @@ function m2Fx(e){try{if(e.f==='cast')return m2Cast(e);
     for(let n=0;n<2;n++){const q=list[turn++%list.length];if(q.fails>3)continue;
       try{if(!q.m)q.m=build(q);const{pivot,H,box}=q.m,dt=Math.min(.2,(now-dts[q.i])/1000);dts[q.i]=now;if(H&&H.mixer)H.mixer.update(dt);
         // head close-up per champion: [height of the face, size of the view, how far forward the head is], as fractions of the model
-        const[hy,hs,hz]=[[.87,.3,.9],[.89,.26,.55],[.91,.27,.55],[.88,.28,.55],[.92,.24,.55],[.55,.36,.75],[.8,.42,.6]][q.i]||[.8,.4,.6];
-        const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());let tx=c.x,ty=box.min.y+s.y*hy,tz=box.min.z+s.z*hz;if(q.m.head&&(q.i===0||q.i===5)){scene.add(pivot);pivot.updateMatrixWorld(true);const hp=q.m.head.getWorldPosition(new THREE.Vector3());scene.remove(pivot);tx=hp.x;ty=hp.y;tz=hp.z}const dist=s.y*hs/(2*Math.tan(.26)),sway=Math.sin(now/1400+q.i)*.42;
+        const[hy,hs,hz]=[[.87,.3,.9],[.89,.26,.55],[.91,.27,.55],[.88,.28,.55],[.92,.24,.55],[.55,.36,.75],[.8,.42,.6],[.78,.53,.79],[.76,.57,.71],[.74,.54,.67]][q.i]||[.8,.4,.6];
+        const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());let tx=c.x,ty=box.min.y+s.y*hy,tz=box.min.z+s.z*hz;if(q.i>=7){tx=0;tz=.1}if(q.m.head&&(q.i===0||q.i===5)){scene.add(pivot);pivot.updateMatrixWorld(true);const hp=q.m.head.getWorldPosition(new THREE.Vector3());scene.remove(pivot);tx=hp.x;ty=hp.y;tz=hp.z}const dist=s.y*hs/(2*Math.tan(.26)),sway=Math.sin(now/1400+q.i)*.42;
         cam.position.set(tx+Math.sin(sway)*dist,ty+dist*.06,tz+Math.cos(sway)*dist);cam.lookAt(tx,ty,tz);cam.near=.05;cam.updateProjectionMatrix();
         scene.add(pivot);R.render(scene,cam);scene.remove(pivot);q.x.clearRect(0,0,S,S);q.x.drawImage(R.domElement,0,0)}
       catch(x){q.fails++;console.warn('portrait',q.i,x.message)}}}
-  setTimeout(frame,300);
+  window.addEventListener("DOMContentLoaded",frame,{once:true});
 })();
 </script>
 <script src="rift-landscape.js"></script>
@@ -11495,6 +11744,26 @@ function m2Fx(e){try{if(e.f==='cast')return m2Cast(e);
 <script src="rift-sound.js"></script>
 <script src="rift-life.js"></script>
 <script src="rift-motion.js"></script>
+<script src="rift-model-list.js"></script>
+<script src="rift-models.js"></script>
+<script src="rift-champions.js"></script>
+<style>
+@media(min-width:601px){
+  #champs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #roles{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-height:500px){#champs canvas{width:44px!important;height:44px!important}}
+#champs .champ.sel{border-color:#ffd978;background:#283549}
+.tech{display:inline-block;vertical-align:top;border:1px solid #997f494f;border-radius:5px;margin:3px 5px 0 0;padding:5px;background:#0b1725}
+.tech[open]{max-width:310px}
+.tech summary{font-weight:bold;cursor:pointer}
+.sk.personal .k{left:12px;top:5px}
+.sk.personal .mc{right:12px;bottom:5px}
+.personal .ic,.fb.personal .k{color:var(--ac);text-shadow:0 0 10px var(--ac);font-family:Georgia,serif;font-size:30px}
+.fb.personal .k small{color:#fffaeb;font:600 9px/1.1 sans-serif;white-space:normal;max-width:61px;text-shadow:0 1px 2px black}
+.personal.ultimate{box-shadow:0 0 0 3px #181627,0 0 0 4px var(--ac),inset 0 0 15px var(--ac)}
+</style>
+<script src="rift-blood.js"></script>
 <script src="rift-attacks.js"></script>
 <script src="rift-magic.js"></script>
 <script src="rift-visuals.js"></script>

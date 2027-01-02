@@ -39,13 +39,13 @@ const RiftMagic=(()=>{
         float glow=(1.-u)*(1.-u);
         float core=1.-smoothstep(0.,.19,u);
         float edge=1.-smoothstep(.01,.065,abs(u-.48));
-        vec3 ink=colorBand.rgb*(.98*glow+.25*edge)+mix(colorBand.rgb,vec3(1.),.74)*core;
+        vec3 ink=colorBand.rgb*(.98*glow+.25*edge)+mix(colorBand.rgb,vec3(1.),.39)*core;
         gl_FragColor=vec4(ink,colorBand.a);
       }`
   });
   const mesh=new THREE.Mesh(geometry,material);
   mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=false;mesh.userData.noDrape=1;
-  const palette=[0xff3206,0x16caff,0xffbc12,0x73ff9c,0xffc264,0xff371e,0x9741ff];
+  const palette=[0xff3206,0x16caff,0xffbc12,0x73ff9c,0xffc264,0xff371e,0x9741ff,0,RiftColors[7].trail,RiftColors[8].trail,RiftColors[9].trail];
   const color=new THREE.Color(),accent=new THREE.Color(),sphere=new THREE.Sphere();
   let active=0,drawn=0;
   function start(kind,x,z,radius,angle,hue,variant){
@@ -58,15 +58,15 @@ const RiftMagic=(()=>{
       for(let j=1;j<active;j++)if(slots[j].age>slots[i].age)i=j;
     }else active++;
     const p=slots[i];
-    p.kind=kind;p.age=0;p.life=kind===7?.51:.73+variant*.035;
+    p.field=false;p.line=false;p.kind=kind;p.age=0;p.life=kind===7?.51:.73+variant*.035;
     p.x=x;p.z=z;p.y=Math.max(-3.12,GY(x,z))+.33;
-    p.r=radius;p.angle=angle;p.hue=hue;p.variation=variant;
+    p.r=radius;p.angle=angle;p.hue=hue;p.variation=variant;return p;
   }
   function cast(e){
     const maykr=e.k==='m2',sk=maykr?null:DEF.sp[e.i];
     if(!maykr&&!sk)return;
     const id=maykr?6:(e.c??ent.h[e.id]?.ch??0);
-    const kind=id>=0&&id<7?id:0;
+    const kind=id>=7?id+1:id>=0?id:0;
     const big=maykr?e.big:sk.cd>=20;
     const variant=maykr?(big?3:1):e.i%4;
     const angle=Math.atan2(e.dz||0,e.dx||0);
@@ -74,11 +74,24 @@ const RiftMagic=(()=>{
     start(kind,e.x,e.z,big?4.6:3.35+.2*variant,angle,hue,variant);
     RiftVisuals.particles.emit(e.x,1,e.z,palette[kind],big?20:10,6,.65,.135,1.5,9);
   }
+  // Matched to the server's resolved segment or ground radius. No effect meshes per hit.
+  function sigil(e){
+    const line=e.ex!=null, dx=line?e.ex-e.x:0,dz=line?e.ez-e.z:0;
+    const radius=line?Math.max(.2,Math.hypot(dx,dz)):e.r;
+    const p=start(8+((e.i-72)>>2),e.x,e.z,radius,Math.atan2(dz,dx),DEF.sp[e.i].col,e.i%4);
+    if(!p)return;
+    p.line=line;p.field=true;p.life=e.time;p.size=e.r;
+    p.y2=line?Math.max(-3.12,GY(e.ex,e.ez))+.33:p.y;
+    if(line||e.time<.7){
+      RiftVisuals.particles.emit(e.ex??e.x,1,e.ez??e.z,p.hue,line?7:14,6,.52,.128,1.8,8);
+      if(!line||e.i===80)RiftSound.impact(e,e.i);
+    }
+  }
   function impact(x,z,r,c){start(7,x,z,Math.min(6,r),0,c,0)}
   function ribbon(p,k,progress,spread,alpha){
     const id=p.kind, side=k%2?1:-1, pair=k>>1, angle=p.angle;
     const seed=.5+.5*sin(k*9.676+p.variation*4.1),phase=k*turn/strands+angle;
-    const scale=p.r*spread, spin=progress*(1.85+p.variation*.26);
+    const scale=p.r*(p.field?1:spread), spin=progress*(1.85+p.variation*.26);
     const ca=cos(angle),sa=sin(angle);
     const first=drawn++*stride*2;
     for(let j=0;j<=segments;j++){
@@ -126,6 +139,42 @@ const RiftMagic=(()=>{
         r=.78+.24*seed;
         h=.72+sin(a*1.5+side*spin+pair)*(.28+.37*seed);
         w=.077;
+      }else if(id>=8){
+        const skill=p.variation;
+        if(p.line){
+          const across=side*(pair*.17*p.size+.2*arc*sin(8*t+spin*2+pair))/p.r;
+          dx=t*ca-across*sa;dz=t*sa+across*ca;
+          h=(.63+(p.y2-p.y)*t+arc*(.28+pair*.26)+side*.14*sin(9*t+spin))/p.r;
+          w=(.28+.065*pair)/p.r;
+        }else if(p.field){
+          // Retain a steady boundary for the entire windup. Inside, an iris,
+          // reaping blades or a crenellated sun identify the caster.
+          const pulse=sin(progress*PI);
+          if(k<2){
+            a=t*turn+spin*side;r=k===0?1:(id===8&&skill===1?1-2.4/p.r:
+              (id===10&&skill===3||id===9&&skill===0)?.5:.94);
+            h=.04;w=.055;
+          }else{
+            a=phase+spin*.42+t*.69;
+            if(id===8){
+              r=skill===1?.86+.12*arc:.87-.45*arc;
+              h=.03+arc*(.18+.35*pulse);w=.08;
+            }else if(id===9){
+              a+=spin*side+1.35*t;r=.35+.6*arc;h=.03+t*.32*pulse;w=.085;
+            }else{
+              r=.73+.22*arc;h=.05+(.33+.24*pulse)*(1-Math.abs(t*2-1));w=.09;
+            }
+          }
+        }else if(id===8){
+          a=angle+side*(.91+pair*.24+.21*spin);r=.22+t*(1.17-.14*pair);
+          h=.04+(.36+.15*pair)*t+.32*arc;w=.15;
+        }else if(id===9){
+          a=angle+side*(spin*1.8+t*2.35)+pair*.21;r=.52+.45*arc;
+          h=.05+.58*arc+.07*pair;w=.126;
+        }else{
+          a=phase+.39*spin+.18*t;r=.64+.41*arc;
+          h=.07+(.38+.34*seed)*(1-Math.abs(t*2-1));w=.124;
+        }
       }else{
         // An outward shock with a different rise on each spoke.
         a+=.24*t+.08*spin;
@@ -133,12 +182,12 @@ const RiftMagic=(()=>{
         h=.06+arc*(.18+.49*seed)*(1-progress)+.15*t;
         w=.108;
       }
-      if(id!==5){dx=cos(a)*r;dz=sin(a)*r}
+      if(id!==5&&!p.line){dx=cos(a)*r;dz=sin(a)*r}
       const v=first+j*2,x=p.x+dx*scale,y=p.y+h*scale,z=p.z+dz*scale;
-      const width=p.r*w*(.009+arc)*(.97-.34*progress);
-      const mix=.14+.72*t+.12*seed;
+      const width=p.r*w*(p.field?.45+.55*arc:.009+arc)*(.97-.34*progress);
+      const mix=id>=8?(k%2?.84+.16*t:.06+.22*t):.14+.72*t+.12*seed;
       const red=color.r+(accent.r-color.r)*mix,green=color.g+(accent.g-color.g)*mix,blue=color.b+(accent.b-color.b)*mix;
-      const gain=alpha*(.35+.65*arc);
+      const gain=alpha*(.35+.65*arc)*(id>=8?.81:1);
       position.setXYZ(v,x,y,z);position.setXYZ(v+1,x,y,z);
       tint.setXYZW(v,red,green,blue,gain);tint.setXYZW(v+1,red,green,blue,gain);
       // The two neighbours give a continuous normal even at a sharp bend.
@@ -163,12 +212,19 @@ const RiftMagic=(()=>{
       const u=p.age/p.life,spread=1-.76*(1-u)**4;
       const alpha=(1-u*u)*Math.min(1,u*14)*SET.fx*.009;
       color.set(p.kind===7?p.hue:palette[p.kind]);
-      accent.set(p.hue).lerp(color,.19);
+      if(p.kind>=8){
+        const theme=RiftColors[p.kind-1];
+        accent.set(theme.light);
+        if(p.kind===8||p.kind===10){
+          color.set(theme.accent);
+          if(p.field&&p.kind===10)color.set(0xd56513);
+        }
+      }else accent.set(p.hue).lerp(color,.19);
       for(let k=0;k<strands;k++)ribbon(p,k,u,spread,alpha);
     }
     mesh.visible=drawn>0;
     geometry.setDrawRange(0,drawn*segments*6);
     if(drawn)for(const a of channels){a.updateRange.count=drawn*stride*2*a.itemSize;a.needsUpdate=true}
   }
-  return {mesh,cast,impact,update,capacity,get count(){return active},reset(){active=0;mesh.visible=false}};
+  return {mesh,cast,sigil,impact,update,capacity,get count(){return active},reset(){active=0;mesh.visible=false}};
 })();
